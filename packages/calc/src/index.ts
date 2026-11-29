@@ -8,3 +8,4 @@ export * from './itemOptimizer.js';
 export * from './diagnostics.js';
 export * from './oracleCanonicalIds.js';
 export * from './oracleContract.js';
+export * from './mechanicCoverage.js';

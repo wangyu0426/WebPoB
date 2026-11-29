@@ -1,0 +1,186 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://webpob.github.io/schemas/mechanic-coverage-v1.schema.json",
+  "title": "WebPoB mechanic coverage manifest, version 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "coverageVersion", "revisions", "mechanics"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "coverageVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "revisions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dataManifestSha256", "games", "oracle", "runtime"],
+      "properties": {
+        "dataManifestSha256": { "$ref": "#/$defs/sha256" },
+        "games": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["poe1", "poe2"],
+          "properties": {
+            "poe1": { "$ref": "#/$defs/gameDataRevision" },
+            "poe2": { "$ref": "#/$defs/gameDataRevision" }
+          }
+        },
+        "oracle": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["poe1", "poe2"],
+          "properties": {
+            "poe1": { "$ref": "#/$defs/oracleRevision" },
+            "poe2": { "$ref": "#/$defs/oracleRevision" }
+          }
+        },
+        "runtime": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["luajitRevision", "luajitVersion", "utf8Module", "utf8Version"],
+          "properties": {
+            "luajitRevision": { "$ref": "#/$defs/gitSha" },
+            "luajitVersion": { "type": "string", "minLength": 1 },
+            "utf8Module": { "type": "string", "minLength": 1 },
+            "utf8Version": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "mechanics": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/mechanic" }
+    }
+  },
+  "$defs": {
+    "gitSha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "coverageStatus": {
+      "type": "string",
+      "enum": ["qualified", "mismatch", "unsupported", "untested"]
+    },
+    "gameDataRevision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["revisionId", "treeVersion", "treeFileSha256", "gemsFileSha256", "basesFileSha256"],
+      "properties": {
+        "revisionId": { "type": "string", "minLength": 1 },
+        "treeVersion": { "type": "string", "minLength": 1 },
+        "treeFileSha256": { "$ref": "#/$defs/sha256" },
+        "gemsFileSha256": { "$ref": "#/$defs/sha256" },
+        "basesFileSha256": { "$ref": "#/$defs/sha256" },
+        "clustersFileSha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "oracleRevision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["revisionId", "repository", "commit"],
+      "properties": {
+        "revisionId": { "type": "string", "minLength": 1 },
+        "repository": { "type": "string", "format": "uri" },
+        "commit": { "$ref": "#/$defs/gitSha" }
+      }
+    },
+    "metric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["metricId", "oracleKey", "applicability", "semantics", "status", "boundary"],
+      "properties": {
+        "metricId": { "type": "string", "minLength": 1 },
+        "oracleKey": { "type": ["string", "null"] },
+        "applicability": {
+          "type": "string",
+          "enum": ["applicable", "conditional", "not_applicable", "unknown"]
+        },
+        "semantics": {
+          "type": "string",
+          "enum": ["per_landed_hit", "expected_per_attack", "damage_per_second", "static_state", "conditional_state"]
+        },
+        "status": { "$ref": "#/$defs/coverageStatus" },
+        "condition": { "type": "string", "minLength": 1 },
+        "boundary": { "type": "string", "minLength": 1 }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "applicability": { "const": "conditional" } }, "required": ["applicability"] },
+          "then": { "required": ["condition"] }
+        }
+      ]
+    },
+    "mechanic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mechanicId",
+        "game",
+        "dataRevisionId",
+        "oracleRevisionId",
+        "status",
+        "summary",
+        "inputBoundary",
+        "metrics",
+        "evidenceFixtureIds",
+        "qualifyingEvidenceFixtureIds",
+        "evidenceLinks",
+        "knownInteractions",
+        "exclusions"
+      ],
+      "properties": {
+        "mechanicId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]+$" },
+        "game": { "type": "string", "enum": ["poe1", "poe2"] },
+        "dataRevisionId": { "type": "string", "minLength": 1 },
+        "oracleRevisionId": { "type": "string", "minLength": 1 },
+        "status": { "$ref": "#/$defs/coverageStatus" },
+        "summary": { "type": "string", "minLength": 1 },
+        "inputBoundary": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["legalLevelRange", "demonstratedLevelRanges", "skillGemIds", "supportGemIds", "conditions"],
+          "properties": {
+            "legalLevelRange": {
+              "type": "array",
+              "prefixItems": [{ "type": "integer", "minimum": 1 }, { "type": "integer", "maximum": 100 }],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "demonstratedLevelRanges": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "prefixItems": [{ "type": "integer", "minimum": 1 }, { "type": "integer", "maximum": 100 }],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2
+              }
+            },
+            "skillGemIds": { "type": "array", "items": { "type": "string" } },
+            "supportGemIds": { "type": "array", "items": { "type": "string" } },
+            "conditions": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "metrics": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/metric" } },
+        "evidenceFixtureIds": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+        "qualifyingEvidenceFixtureIds": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+        "evidenceLinks": { "type": "array", "uniqueItems": true, "items": { "type": "string", "format": "uri" } },
+        "knownInteractions": { "type": "array", "items": { "type": "string" } },
+        "exclusions": { "type": "array", "items": { "type": "string" } }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "status": { "const": "qualified" } }, "required": ["status"] },
+          "then": {
+            "properties": {
+              "qualifyingEvidenceFixtureIds": { "minItems": 1 },
+              "evidenceLinks": { "minItems": 1 }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "status": { "const": "mismatch" } }, "required": ["status"] },
+          "then": { "properties": { "evidenceFixtureIds": { "minItems": 1 } } }
+        }
+      ]
+    }
+  }
+}
