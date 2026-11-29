@@ -1,0 +1,813 @@
+{
+  "schemaVersion": 1,
+  "coverageVersion": "1.0.0",
+  "revisions": {
+    "dataManifestSha256": "96b3230d94dbc6f8a74b0b33fefdf0fe64a4831d482f41c436c5093f8bc2e5b2",
+    "games": {
+      "poe1": {
+        "revisionId": "webpob-data-poe1-3_30-pinned",
+        "treeVersion": "3_30",
+        "treeFileSha256": "e51c176e67143fefdabc6192a3e038fba04980e5cd65c9d5488714cf72181f9a",
+        "gemsFileSha256": "29eb03f3ead714ea039e63e668653185fd0e503943c2d1dc90073d5e3b179ec5",
+        "basesFileSha256": "827a4ee6b0681eaa17f735d6962cd1ad90776c100f5a95cdc4d59ec8ca06e85a",
+        "clustersFileSha256": "37932015665e50908cb2c231c62ee3cbfa33ce38f9307f4421094acf66a1aca3"
+      },
+      "poe2": {
+        "revisionId": "webpob-data-poe2-0_5-pinned",
+        "treeVersion": "0_5",
+        "treeFileSha256": "bd87c749358169acecd898fad1bf1d6592a6628a32e822e01db8510ff1319907",
+        "gemsFileSha256": "2ba146691e5746698b6acb762d602f219269db75eda60f3ac84094a05826971d",
+        "basesFileSha256": "0b6cc0a97fe65afdc61dc849e89e789d39aa35282a62eb7a7347a3f42aaa4c66"
+      }
+    },
+    "oracle": {
+      "poe1": {
+        "revisionId": "pob-poe1-5606cc64-pinned",
+        "repository": "https://github.com/PathOfBuildingCommunity/PathOfBuilding",
+        "commit": "5606cc64fa9f15694e69001a52b90aa968d01a86"
+      },
+      "poe2": {
+        "revisionId": "pob-poe2-601768bd-pinned",
+        "repository": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2",
+        "commit": "601768bd105869618c3d6581b883e5d7aeec91b2"
+      }
+    },
+    "runtime": {
+      "luajitRevision": "2460b3ff93a1c955de3d62cfc825de7d68dc272e",
+      "luajitVersion": "2.1.1784580905",
+      "utf8Module": "lua-utf8",
+      "utf8Version": "0.2.1"
+    }
+  },
+  "mechanics": [
+    {
+      "mechanicId": "poe1.active-skill.cyclone-impale-brutality-core",
+      "game": "poe1",
+      "dataRevisionId": "webpob-data-poe1-3_30-pinned",
+      "oracleRevisionId": "pob-poe1-5606cc64-pinned",
+      "status": "qualified",
+      "summary": "Only the named level 90 Cyclone recipe and its direct-hit / Impale metrics are qualified by the pinned native smoke.",
+      "inputBoundary": {
+        "legalLevelRange": [1, 100],
+        "demonstratedLevelRanges": [[90, 90]],
+        "skillGemIds": ["Metadata/Items/Gems/SkillGemCyclone"],
+        "supportGemIds": ["Metadata/Items/Gems/SupportGemImpale", "Metadata/Items/Gems/SupportGemBrutality"],
+        "conditions": [
+          "Level 20, quality 0 Cyclone; level 20, quality 0 Impale and Brutality in the same enabled socket group.",
+          "Player output, main socket group 1, PoE 1 tree 3_30 with the exact allocation in the benchmark XML.",
+          "One Vaal Axe with 150% increased Physical Damage; no config inputs or other equipped items."
+        ]
+      },
+      "metrics": [
+        {
+          "metricId": "AverageDamage",
+          "oracleKey": "AverageDamage",
+          "applicability": "applicable",
+          "semantics": "expected_per_attack",
+          "status": "qualified",
+          "boundary": "Attempted attack expectation after hit chance; this is not raw damage per landed hit."
+        },
+        {
+          "metricId": "HitDPS",
+          "oracleKey": "TotalDPS",
+          "applicability": "applicable",
+          "semantics": "damage_per_second",
+          "status": "qualified",
+          "boundary": "Direct hit DPS for this exact player skill and equipment recipe."
+        },
+        {
+          "metricId": "ImpaleDPS",
+          "oracleKey": "ImpaleDPS",
+          "applicability": "conditional",
+          "semantics": "damage_per_second",
+          "status": "qualified",
+          "condition": "PoE 1 player output with the enabled Impale Support linked to Cyclone.",
+          "boundary": "Only the exact linked support recipe in this fixture."
+        }
+      ],
+      "evidenceFixtureIds": ["poe1_impale_cyclone_marauder"],
+      "qualifyingEvidenceFixtureIds": ["poe1_impale_cyclone_marauder"],
+      "evidenceLinks": [
+        "https://github.com/wangyu0426/WebPoB/actions/runs/46134466015",
+        "https://github.com/wangyu0426/WebPoB/blob/main/scripts/oracle-diff/src/benchmarks.ts"
+      ],
+      "knownInteractions": [
+        "The pinned native smoke compares context and core metrics; it does not establish all support compatibility conditions.",
+        "The benchmark uses Resolute Technique and a physical weapon modifier."
+      ],
+      "exclusions": [
+        "Any other active or support gem, level, quality, weapon, passive allocation, configuration, or output source.",
+        "CombinedDPS and other extended metrics.",
+        "General support acceptance and rejection rules."
+      ]
+    },
+    {
+      "mechanicId": "poe1.character-level-scaling-1-100",
+      "game": "poe1",
+      "dataRevisionId": "webpob-data-poe1-3_30-pinned",
+      "oracleRevisionId": "pob-poe1-5606cc64-pinned",
+      "status": "untested",
+      "summary": "The legal Build level boundary is 1 through 100; the pinned smoke evidence demonstrates level 90 only.",
+      "inputBoundary": {
+        "legalLevelRange": [1, 100],
+        "demonstratedLevelRanges": [[90, 90]],
+        "skillGemIds": [],
+        "supportGemIds": [],
+        "conditions": ["No qualification across level thresholds, gem unlock levels, or level-scaled resource/stat transitions."]
+      },
+      "metrics": [
+        {
+          "metricId": "Life",
+          "oracleKey": "Life",
+          "applicability": "applicable",
+          "semantics": "static_state",
+          "status": "untested",
+          "boundary": "No level sweep or threshold fixtures."
+        }
+      ],
+      "evidenceFixtureIds": ["poe1_impale_cyclone_marauder"],
+      "qualifyingEvidenceFixtureIds": [],
+      "evidenceLinks": ["https://github.com/wangyu0426/WebPoB/actions/runs/46134466015"],
+      "knownInteractions": ["Character level can affect gem requirements and level-derived stats."],
+      "exclusions": ["All levels other than the single level 90 smoke input."]
+    },
+    {
+      "mechanicId": "poe1.support-compatibility-general",
+      "game": "poe1",
+      "dataRevisionId": "webpob-data-poe1-3_30-pinned",
+      "oracleRevisionId": "pob-poe1-5606cc64-pinned",
+      "status": "untested",
+      "summary": "The exact Impale and Brutality combination on Cyclone has a narrow qualified recipe; general support type and condition admission is untested.",
+      "inputBoundary": {
+        "legalLevelRange": [1, 100],
+        "demonstratedLevelRanges": [[90, 90]],
+        "skillGemIds": ["Metadata/Items/Gems/SkillGemCyclone"],
+        "supportGemIds": [],
+        "conditions": ["No exhaustive compatible/incompatible active-skill and support-gem pairs."]
+      },
+      "metrics": [
+        {
+          "metricId": "support-compatibility",
+          "oracleKey": null,
+          "applicability": "unknown",
+          "semantics": "conditional_state",
+          "status": "untested",
+          "boundary": "A parsed support link alone is not evidence that every skill-type or condition rule is correct."
+        }
+      ],
+      "evidenceFixtureIds": ["poe1_impale_cyclone_marauder", "poe1_geared_spell_arc"],
+      "qualifyingEvidenceFixtureIds": [],
+      "evidenceLinks": ["https://github.com/wangyu0426/WebPoB/blob/main/scripts/oracle-diff/src/benchmarks.ts"],
+      "knownInteractions": ["Support rules depend on actual active skill identity, skill types, and conditional restrictions."],
+      "exclusions": ["No claim about incompatible support rejection or the complete PoE 1 support catalog."]
+    },
+    {
+      "mechanicId": "poe1.passives-keystones-ascendancies-general",
+      "game": "poe1",
+      "dataRevisionId": "webpob-data-poe1-3_30-pinned",
+      "oracleRevisionId": "pob-poe1-5606cc64-pinned",
+      "status": "untested",
+      "summary": "Historical fixtures exercise selected tree and ascendancy cases, but do not qualify their full interactions against the current pinned runtime.",
+      "inputBoundary": {
+        "legalLevelRange": [1, 100],
+        "demonstratedLevelRanges": [],
+        "skillGemIds": [],
+        "supportGemIds": [],
+        "conditions": ["Historical v1 snapshots only; no current pinned native qualification for this family."]
+      },
+      "metrics": [
+        {
+          "metricId": "tree-and-ascendancy-effects",
+          "oracleKey": null,
+          "applicability": "conditional",
+          "semantics": "conditional_state",
+          "status": "untested",
+          "condition": "Depends on allocated node set, class, ascendancy, and build configuration.",
+          "boundary": "No qualified family-level metric set."
+        }
+      ],
+      "evidenceFixtureIds": ["poe1_elementalist_ascendancy", "poe1_ci_es_witch"],
+      "qualifyingEvidenceFixtureIds": [],
+      "evidenceLinks": ["https://github.com/wangyu0426/WebPoB/blob/main/fixtures/oracle/snapshots.json"],
+      "knownInteractions": ["Keystones and ascendancy notables can alter or replace baseline rules."],
+      "exclusions": ["No inference from passive node text tags or fixture count."]
+    },
+    {
+      "mechanicId": "poe1.equipment-local-global-modifiers-general",
+      "game": "poe1",
+      "dataRevisionId": "webpob-data-poe1-3_30-pinned",
+      "oracleRevisionId": "pob-poe1-5606cc64-pinned",
+      "status": "untested",
+      "summary": "The Cyclone smoke includes one local physical weapon modifier, but it does not qualify the modifier parser or the full local/global/equipment interaction space.",
+      "inputBoundary": {
+        "legalLevelRange": [1, 100],
+        "demonstratedLevelRanges": [[90, 90]],
+        "skillGemIds": ["Metadata/Items/Gems/SkillGemCyclone"],
+        "supportGemIds": ["Metadata/Items/Gems/SupportGemImpale", "Metadata/Items/Gems/SupportGemBrutality"],
+        "conditions": ["One Vaal Axe with 150% increased Physical Damage in the native smoke recipe."]
+      },
+      "metrics": [
+        {
+          "metricId": "local-global-modifier-resolution",
+          "oracleKey": null,
+          "applicability": "unknown",
+          "semantics": "static_state",
+          "status": "untested",
+          "boundary": "No modifier-family matrix or negative unknown-modifier fixture."
+        }
+      ],
+      "evidenceFixtureIds": ["poe1_impale_cyclone_marauder", "poe1_geared_spell_arc"],
+      "qualifyingEvidenceFixtureIds": [],
+      "evidenceLinks": [
+        "https://github.com/wangyu0426/WebPoB/actions/runs/46134466015",
+        "https://github.com/wangyu0426/WebPoB/blob/main/packages/calc/src/modParser.ts"
+      ],
+      "knownInteractions": ["Local weapon damage, global increases, conversion, item slot, and skill type may interact."],
+      "exclusions": ["No claim about rare/unique item modifiers or arbitrary custom modifiers."]
+    },
+    {
+      "mechanicId": "poe1.resources-reservation-and-costs",
+      "game": "poe1",
+      "dataRevisionId": "webpob-data-poe1-3_30-pinned",
+      "oracleRevisionId": "pob-poe1-5606cc64-pinned",
+      "status": "mismatch",
+      "summary": "The legacy baseline has documented ManaUnreserved mismatches for over-reserved aura and mine cases; it is not qualified.",
+      "inputBoundary": {
+        "legalLevelRange": [1, 100],
+        "demonstratedLevelRanges": [],
+        "skillGemIds": [],
+        "supportGemIds": [],
+        "conditions": ["Legacy v1 baseline only; pinned native smoke has no reservation stress case."]
+      },
+      "metrics": [
+        {
+          "metricId": "ManaUnreserved",
+          "oracleKey": "ManaUnreserved",
+          "applicability": "applicable",
+          "semantics": "static_state",
+          "status": "mismatch",
+          "boundary": "Documented legacy cases include over-reservation and mine cost interactions."
+        }
+      ],
+      "evidenceFixtureIds": [
+        "poe1_auras_hatred_zealotry_haste",
+        "poe1_heralds_determination_precision",
+        "poe1_high_impact_mine_arc"
+      ],
+      "qualifyingEvidenceFixtureIds": [],
+      "evidenceLinks": ["https://github.com/wangyu0426/WebPoB/blob/main/docs/ORACLE_DIFF_CONTRACT.md"],
+      "knownInteractions": ["Reservation efficiency, aura multipliers, Enlighten, and skill costs affect remaining mana."],
+      "exclusions": ["No claim about PoE 2 Spirit reservation."]
+    },
+    {
+      "mechanicId": "poe1.damage-conversion-general",
+      "game": "poe1",
+      "dataRevisionId": "webpob-data-poe1-3_30-pinned",
+      "oracleRevisionId": "pob-poe1-5606cc64-pinned",
+      "status": "untested",
+      "summary": "A historical conversion fixture exists, but no current pinned native evidence qualifies conversion order and downstream modifiers.",
+      "inputBoundary": {
+        "legalLevelRange": [1, 100],
+        "demonstratedLevelRanges": [],
+        "skillGemIds": [],
+        "supportGemIds": [],
+        "conditions": ["Historical v1 snapshot only."]
+      },
+      "metrics": [
+        {
+          "metricId": "damage-conversion",
+          "oracleKey": null,
+          "applicability": "conditional",
+          "semantics": "conditional_state",
+          "status": "untested",
+          "condition": "Depends on source and destination types, conversion order, and applicable modifiers.",
+          "boundary": "No conversion-order sweep."
+        }
+      ],
+      "evidenceFixtureIds": ["poe1_lightning_to_cold_to_fire_conversion_arc"],
+      "qualifyingEvidenceFixtureIds": [],
+      "evidenceLinks": ["https://github.com/wangyu0426/WebPoB/blob/main/fixtures/oracle/snapshots.json"],
+      "knownInteractions": ["Conversion can change which increased damage and penetration modifiers apply."],
+      "exclusions": ["No general conversion, gain-as-extra, or double-dipping claim."]
+    },
+    {
+      "mechanicId": "poe1.critical-strike-and-ailment-general",
+      "game": "poe1",
+      "dataRevisionId": "webpob-data-poe1-3_30-pinned",
+      "oracleRevisionId": "pob-poe1-5606cc64-pinned",
+      "status": "untested",
+      "summary": "Selected critical and ailment cases exist in the legacy corpus; no broad conditional-state qualification is established.",
+      "inputBoundary": {
+        "legalLevelRange": [1, 100],
+        "demonstratedLevelRanges": [],
+        "skillGemIds": [],
+        "supportGemIds": [],
+        "conditions": ["Legacy v1 snapshot cases do not qualify current pinned conditional behavior."]
+      },
+      "metrics": [
+        {
+          "metricId": "CritChance",
+          "oracleKey": "CritChance",
+          "applicability": "conditional",
+          "semantics": "static_state",
+          "status": "untested",
+          "condition": "Depends on active skill, enemy assumptions, charges, and configuration.",
+          "boundary": "No condition-state matrix."
+        },
+        {
+          "metricId": "IgniteDPS",
+          "oracleKey": "IgniteDPS",
+          "applicability": "conditional",
+          "semantics": "damage_per_second",
+          "status": "untested",
+          "condition": "Requires ailment-capable hit and the selected enemy/state assumptions.",
+          "boundary": "Legacy extended baseline is non-certified."
+        }
+      ],
+      "evidenceFixtureIds": ["poe1_elemental_overload_fireball", "poe1_ignite_elementalist_fireball_dot"],
+      "qualifyingEvidenceFixtureIds": [],
+      "evidenceLinks": ["https://github.com/wangyu0426/WebPoB/blob/main/docs/ORACLE_DIFF_CONTRACT.md"],
+      "knownInteractions": ["Crit chance, crit multi, hit chance, ailment chance, ailment effect, and enemy conditions are distinct state inputs."],
+      "exclusions": ["No general ailment chance, duration, or DPS certification."]
+    },
+    {
+      "mechanicId": "poe1.defence.chaos-inoculation-resistance",
+      "game": "poe1",
+      "dataRevisionId": "webpob-data-poe1-3_30-pinned",
+      "oracleRevisionId": "pob-poe1-5606cc64-pinned",
+      "status": "mismatch",
+      "summary": "In two documented CI fixtures PoB keeps ChaosResist at -60 while WebPoB reports 100; this extended metric mismatch is not qualified.",
+      "inputBoundary": {
+        "legalLevelRange": [1, 100],
+        "demonstratedLevelRanges": [],
+        "skillGemIds": [],
+        "supportGemIds": [],
+        "conditions": ["Legacy v1 baseline; Chaos Inoculation allocated."]
+      },
+      "metrics": [
+        {
+          "metricId": "ChaosResist",
+          "oracleKey": "ChaosResist",
+          "applicability": "applicable",
+          "semantics": "static_state",
+          "status": "mismatch",
+          "boundary": "The legacy baseline documents exact differing values for CI."
+        }
+      ],
+      "evidenceFixtureIds": ["poe1_ci_es_witch", "poe1_ci_discipline_high_es_gear"],
+      "qualifyingEvidenceFixtureIds": [],
+      "evidenceLinks": ["https://github.com/wangyu0426/WebPoB/blob/main/docs/ORACLE_DIFF_CONTRACT.md"],
+      "knownInteractions": ["Chaos Inoculation changes chaos damage immunity semantics; resistance display and damage taken are distinct claims."],
+      "exclusions": ["No general chaos resistance, maximum resistance, or EHP claim."]
+    },
+    {
+      "mechanicId": "poe1.defence.effective-hit-pool",
+      "game": "poe1",
+      "dataRevisionId": "webpob-data-poe1-3_30-pinned",
+      "oracleRevisionId": "pob-poe1-5606cc64-pinned",
+      "status": "mismatch",
+      "summary": "The legacy audit reports TotalEHP mismatches in 123 of 130 snapshots because WebPoB uses a simplified approximation.",
+      "inputBoundary": {
+        "legalLevelRange": [1, 100],
+        "demonstratedLevelRanges": [],
+        "skillGemIds": [],
+        "supportGemIds": [],
+        "conditions": ["Legacy v1 baseline only; native smoke does not qualify EHP."]
+      },
+      "metrics": [
+        {
+          "metricId": "TotalEHP",
+          "oracleKey": "TotalEHP",
+          "applicability": "applicable",
+          "semantics": "static_state",
+          "status": "mismatch",
+          "boundary": "Representative legacy fixtures show 16.07% and 26.86% differences; the documented aggregate is 7 pass / 123 mismatch."
+        }
+      ],
+      "evidenceFixtureIds": ["poe1_naked_witch_fireball", "poe1_armour_rt_marauder"],
+      "qualifyingEvidenceFixtureIds": [],
+      "evidenceLinks": ["https://github.com/wangyu0426/WebPoB/blob/main/docs/ORACLE_DIFF_CONTRACT.md"],
+      "knownInteractions": ["EHP depends on the hit-size and mitigation model, not only the displayed defence pool."],
+      "exclusions": ["No maximum-hit-taken or enemy-hit simulation qualification."]
+    },
+    {
+      "mechanicId": "poe1.defences.block-suppression-and-maximum-hit",
+      "game": "poe1",
+      "dataRevisionId": "webpob-data-poe1-3_30-pinned",
+      "oracleRevisionId": "pob-poe1-5606cc64-pinned",
+      "status": "untested",
+      "summary": "The broad mitigation and maximum-hit state has no current pinned evidence matrix; selected legacy snapshots are context only.",
+      "inputBoundary": {
+        "legalLevelRange": [1, 100],
+        "demonstratedLevelRanges": [],
+        "skillGemIds": [],
+        "supportGemIds": [],
+        "conditions": ["No current pinned native matrix for block, suppression, evasion, and hit-size assumptions."]
+      },
+      "metrics": [
+        {
+          "metricId": "defence-state-matrix",
+          "oracleKey": null,
+          "applicability": "conditional",
+          "semantics": "conditional_state",
+          "status": "untested",
+          "condition": "Depends on attack/spell type, block/suppression rules, enemy hit assumptions, and enabled defensive state.",
+          "boundary": "No state sweep or independent maximum-hit qualification."
+        }
+      ],
+      "evidenceFixtureIds": ["poe1_armour_rt_marauder", "poe1_evasion_suppression_snipers_mark_bow"],
+      "qualifyingEvidenceFixtureIds": [],
+      "evidenceLinks": ["https://github.com/wangyu0426/WebPoB/blob/main/fixtures/oracle/snapshots.json"],
+      "knownInteractions": ["Armour depends on incoming physical hit size; block and suppression apply to different hit classes."],
+      "exclusions": ["The existing core parity smoke does not qualify all defence calculations."]
+    },
+    {
+      "mechanicId": "poe1.output.raw-landed-hit",
+      "game": "poe1",
+      "dataRevisionId": "webpob-data-poe1-3_30-pinned",
+      "oracleRevisionId": "pob-poe1-5606cc64-pinned",
+      "status": "untested",
+      "summary": "The current AverageDamage comparison is expected damage per attempted attack; a raw per-landed-hit output is not independently qualified.",
+      "inputBoundary": {
+        "legalLevelRange": [1, 100],
+        "demonstratedLevelRanges": [[90, 90]],
+        "skillGemIds": ["Metadata/Items/Gems/SkillGemCyclone"],
+        "supportGemIds": ["Metadata/Items/Gems/SupportGemImpale", "Metadata/Items/Gems/SupportGemBrutality"],
+        "conditions": ["The exact native smoke has a resolved hit chance, but does not compare raw per-landed-hit damage separately."]
+      },
+      "metrics": [
+        {
+          "metricId": "AverageHit",
+          "oracleKey": "AverageHit",
+          "applicability": "unknown",
+          "semantics": "per_landed_hit",
+          "status": "untested",
+          "boundary": "Do not substitute the expected-per-attack AverageDamage value for raw landed-hit damage."
+        }
+      ],
+      "evidenceFixtureIds": ["poe1_impale_cyclone_marauder"],
+      "qualifyingEvidenceFixtureIds": [],
+      "evidenceLinks": ["https://github.com/wangyu0426/WebPoB/blob/main/packages/calc/src/oracleContract.ts"],
+      "knownInteractions": ["Hit chance changes expected attack damage but is separate from damage conditional on a landed hit."],
+      "exclusions": ["No raw per-landed-hit qualification in this manifest version."]
+    },
+    {
+      "mechanicId": "poe1.ailment.bleed-dps",
+      "game": "poe1",
+      "dataRevisionId": "webpob-data-poe1-3_30-pinned",
+      "oracleRevisionId": "pob-poe1-5606cc64-pinned",
+      "status": "mismatch",
+      "summary": "Three legacy fixtures document positive BleedDPS in PoB and zero in WebPoB.",
+      "inputBoundary": {
+        "legalLevelRange": [1, 100],
+        "demonstratedLevelRanges": [],
+        "skillGemIds": [],
+        "supportGemIds": [],
+        "conditions": ["Legacy v1 baseline only."]
+      },
+      "metrics": [
+        {
+          "metricId": "BleedDPS",
+          "oracleKey": "BleedDPS",
+          "applicability": "conditional",
+          "semantics": "damage_per_second",
+          "status": "mismatch",
+          "condition": "A hit capable of causing bleed and the current target/ailment assumptions.",
+          "boundary": "Known fixtures currently output 0 in WebPoB while PoB reports bleed damage."
+        }
+      ],
+      "evidenceFixtureIds": [
+        "poe1_melee_phys_cruelty_lacerate",
+        "poe1_bleed_lacerate_deadly_ailments",
+        "poe1_double_strike_rage20_impale_brutality"
+      ],
+      "qualifyingEvidenceFixtureIds": [],
+      "evidenceLinks": ["https://github.com/wangyu0426/WebPoB/blob/main/docs/ORACLE_DIFF_CONTRACT.md"],
+      "knownInteractions": ["Bleed depends on physical hit damage, ailment eligibility, support modifiers, and configured target assumptions."],
+      "exclusions": ["No bleed chance, duration, moving-target, or full CombinedDPS qualification."]
+    },
+    {
+      "mechanicId": "poe1.ailment.poison-dps",
+      "game": "poe1",
+      "dataRevisionId": "webpob-data-poe1-3_30-pinned",
+      "oracleRevisionId": "pob-poe1-5606cc64-pinned",
+      "status": "mismatch",
+      "summary": "The legacy Viper Strike fixture reports 302.78 PoisonDPS in PoB and 0 in WebPoB.",
+      "inputBoundary": {
+        "legalLevelRange": [1, 100],
+        "demonstratedLevelRanges": [],
+        "skillGemIds": [],
+        "supportGemIds": [],
+        "conditions": ["Legacy v1 baseline only."]
+      },
+      "metrics": [
+        {
+          "metricId": "PoisonDPS",
+          "oracleKey": "TotalPoisonDPS",
+          "applicability": "conditional",
+          "semantics": "damage_per_second",
+          "status": "mismatch",
+          "condition": "A poison-capable hit and the fixture's configured target/state.",
+          "boundary": "Known fixture reports a nonzero Oracle value and zero WebPoB output."
+        }
+      ],
+      "evidenceFixtureIds": ["poe1_viper_strike_chaos_claw"],
+      "qualifyingEvidenceFixtureIds": [],
+      "evidenceLinks": ["https://github.com/wangyu0426/WebPoB/blob/main/docs/ORACLE_DIFF_CONTRACT.md"],
+      "knownInteractions": ["Poison base damage and duration depend on physical/chaos portions of hit damage and ailment rules."],
+      "exclusions": ["No general poison chance, stack count, duration, or CombinedDPS qualification."]
+    },
+    {
+      "mechanicId": "poe1.combined-dps-dot-aggregation",
+      "game": "poe1",
+      "dataRevisionId": "webpob-data-poe1-3_30-pinned",
+      "oracleRevisionId": "pob-poe1-5606cc64-pinned",
+      "status": "mismatch",
+      "summary": "The legacy extended baseline has 27 CombinedDPS mismatches, many cascading from ailment differences.",
+      "inputBoundary": {
+        "legalLevelRange": [1, 100],
+        "demonstratedLevelRanges": [],
+        "skillGemIds": [],
+        "supportGemIds": [],
+        "conditions": ["Legacy v1 baseline only."]
+      },
+      "metrics": [
+        {
+          "metricId": "CombinedDPS",
+          "oracleKey": "CombinedDPS",
+          "applicability": "conditional",
+          "semantics": "damage_per_second",
+          "status": "mismatch",
+          "condition": "Combines applicable hit and damage-over-time sources for the active skill state.",
+          "boundary": "The documented Soulrend fixture is one example of a cascaded extended mismatch."
+        }
+      ],
+      "evidenceFixtureIds": ["poe1_wither_despair_soulrend"],
+      "qualifyingEvidenceFixtureIds": [],
+      "evidenceLinks": ["https://github.com/wangyu0426/WebPoB/blob/main/docs/ORACLE_DIFF_CONTRACT.md"],
+      "knownInteractions": ["Combined DPS depends on damage type, ailment eligibility, support effects, and configured skill inclusion."],
+      "exclusions": ["No claim that CombinedDPS equals one hit's DPS or that every component is independently correct."]
+    },
+    {
+      "mechanicId": "poe1.triggers",
+      "game": "poe1",
+      "dataRevisionId": "webpob-data-poe1-3_30-pinned",
+      "oracleRevisionId": "pob-poe1-5606cc64-pinned",
+      "status": "untested",
+      "summary": "A Cast-on-Crit fixture exists in the legacy corpus, but trigger timing and cooldown state are not qualified by the current native smoke.",
+      "inputBoundary": {
+        "legalLevelRange": [1, 100],
+        "demonstratedLevelRanges": [],
+        "skillGemIds": [],
+        "supportGemIds": [],
+        "conditions": ["Historical v1 fixture; no current pinned native qualification."]
+      },
+      "metrics": [
+        {
+          "metricId": "SkillTriggerRate",
+          "oracleKey": "SkillTriggerRate",
+          "applicability": "conditional",
+          "semantics": "conditional_state",
+          "status": "untested",
+          "condition": "Depends on trigger source, cooldown recovery, critical confirmation, and event rate.",
+          "boundary": "No trigger-rate state sweep."
+        }
+      ],
+      "evidenceFixtureIds": ["poe1_coc_trigger_cdr_ice_nova"],
+      "qualifyingEvidenceFixtureIds": [],
+      "evidenceLinks": ["https://github.com/wangyu0426/WebPoB/blob/main/fixtures/oracle/snapshots.json"],
+      "knownInteractions": ["Trigger chains can combine cooldown, skill speed, and critical strike conditions."],
+      "exclusions": ["No trigger rate, cooldown breakpoints, or chained trigger certification."]
+    },
+    {
+      "mechanicId": "poe1.minions-and-proxies",
+      "game": "poe1",
+      "dataRevisionId": "webpob-data-poe1-3_30-pinned",
+      "oracleRevisionId": "pob-poe1-5606cc64-pinned",
+      "status": "untested",
+      "summary": "Legacy SRS and totem fixtures are regression inputs, not current pinned qualification for minion/proxy output.",
+      "inputBoundary": {
+        "legalLevelRange": [1, 100],
+        "demonstratedLevelRanges": [],
+        "skillGemIds": [],
+        "supportGemIds": [],
+        "conditions": ["Historical v1 fixtures only."]
+      },
+      "metrics": [
+        {
+          "metricId": "proxy-output-source",
+          "oracleKey": null,
+          "applicability": "conditional",
+          "semantics": "conditional_state",
+          "status": "untested",
+          "condition": "Depends on whether damage belongs to the player, a minion, or a proxy.",
+          "boundary": "No qualified minion/proxy identity and output-context matrix."
+        }
+      ],
+      "evidenceFixtureIds": ["poe1_minion_srs_necromancer", "poe1_spell_totem_arc"],
+      "qualifyingEvidenceFixtureIds": [],
+      "evidenceLinks": ["https://github.com/wangyu0426/WebPoB/blob/main/fixtures/oracle/snapshots.json"],
+      "knownInteractions": ["Player modifiers and minion/proxy modifiers must not be conflated."],
+      "exclusions": ["No general minion stat, proxy count, or output-source qualification."]
+    },
+    {
+      "mechanicId": "poe1.unknown-modifier-admission",
+      "game": "poe1",
+      "dataRevisionId": "webpob-data-poe1-3_30-pinned",
+      "oracleRevisionId": "pob-poe1-5606cc64-pinned",
+      "status": "unsupported",
+      "summary": "No generic runtime gate currently guarantees that an unparsed modifier emits a blocking, actionable qualification diagnostic.",
+      "inputBoundary": {
+        "legalLevelRange": [1, 100],
+        "demonstratedLevelRanges": [],
+        "skillGemIds": [],
+        "supportGemIds": [],
+        "conditions": ["Admission contract is specified here but is not wired into calculateBuild."]
+      },
+      "metrics": [
+        {
+          "metricId": "modifier-parse-completeness",
+          "oracleKey": null,
+          "applicability": "unknown",
+          "semantics": "conditional_state",
+          "status": "unsupported",
+          "boundary": "Unknown modifier input cannot be called qualified without an explicit diagnostic and source/action."
+        }
+      ],
+      "evidenceFixtureIds": [],
+      "qualifyingEvidenceFixtureIds": [],
+      "evidenceLinks": ["https://github.com/wangyu0426/WebPoB/blob/main/packages/calc/src/modParser.ts"],
+      "knownInteractions": ["Unknown lines may alter offence, defence, resource, or condition state."],
+      "exclusions": ["This manifest does not change parser or engine behavior."]
+    },
+    {
+      "mechanicId": "poe1.unresolved-skill-identity-admission",
+      "game": "poe1",
+      "dataRevisionId": "webpob-data-poe1-3_30-pinned",
+      "oracleRevisionId": "pob-poe1-5606cc64-pinned",
+      "status": "unsupported",
+      "summary": "Unresolved active/support identities have no general build-admission gate for certified output.",
+      "inputBoundary": {
+        "legalLevelRange": [1, 100],
+        "demonstratedLevelRanges": [],
+        "skillGemIds": [],
+        "supportGemIds": [],
+        "conditions": ["Admission contract is specified here but is not wired into calculateBuild."]
+      },
+      "metrics": [
+        {
+          "metricId": "skill-identity-resolution",
+          "oracleKey": null,
+          "applicability": "unknown",
+          "semantics": "conditional_state",
+          "status": "unsupported",
+          "boundary": "Missing or conflicting identity must block the requested certified claim."
+        }
+      ],
+      "evidenceFixtureIds": [],
+      "qualifyingEvidenceFixtureIds": [],
+      "evidenceLinks": ["https://github.com/wangyu0426/WebPoB/blob/main/packages/calc/src/oracleContract.ts"],
+      "knownInteractions": ["Support compatibility relies on resolved active skill types and conditions."],
+      "exclusions": ["Exact named smoke identities do not qualify unresolved identities."]
+    },
+    {
+      "mechanicId": "poe1.unsupported-config-and-interaction-admission",
+      "game": "poe1",
+      "dataRevisionId": "webpob-data-poe1-3_30-pinned",
+      "oracleRevisionId": "pob-poe1-5606cc64-pinned",
+      "status": "unsupported",
+      "summary": "There is no general admission gate for unknown configuration keys or interactions outside the qualified evidence envelope.",
+      "inputBoundary": {
+        "legalLevelRange": [1, 100],
+        "demonstratedLevelRanges": [],
+        "skillGemIds": [],
+        "supportGemIds": [],
+        "conditions": ["Admission contract is specified here but is not wired into calculateBuild."]
+      },
+      "metrics": [
+        {
+          "metricId": "configuration-and-interaction-admission",
+          "oracleKey": null,
+          "applicability": "conditional",
+          "semantics": "conditional_state",
+          "status": "unsupported",
+          "condition": "Depends on configuration keys and interacting mechanics present in the build.",
+          "boundary": "Unrecognized state cannot be silently treated as a certified static case."
+        }
+      ],
+      "evidenceFixtureIds": [],
+      "qualifyingEvidenceFixtureIds": [],
+      "evidenceLinks": ["https://github.com/wangyu0426/WebPoB/blob/main/packages/calc/src/engine.ts"],
+      "knownInteractions": ["Triggers, reservations, conversions, conditional buffs, and skill inclusion can combine."],
+      "exclusions": ["This entry specifies the required fail-closed contract; it does not implement game logic."]
+    },
+    {
+      "mechanicId": "poe2.active-skill.spark-core-smoke",
+      "game": "poe2",
+      "dataRevisionId": "webpob-data-poe2-0_5-pinned",
+      "oracleRevisionId": "pob-poe2-601768bd-pinned",
+      "status": "qualified",
+      "summary": "Only the named level 90 Spark recipe and its direct-hit core metrics are qualified by the pinned native smoke.",
+      "inputBoundary": {
+        "legalLevelRange": [1, 100],
+        "demonstratedLevelRanges": [[90, 90]],
+        "skillGemIds": ["Metadata/Items/Gems/SkillGemSpark"],
+        "supportGemIds": [],
+        "conditions": [
+          "Level 20, quality 0 Spark; player output, main socket group 1.",
+          "PoE 2 tree 0_5 with the exact benchmark allocation; no equipped items or config inputs."
+        ]
+      },
+      "metrics": [
+        {
+          "metricId": "AverageDamage",
+          "oracleKey": "AverageDamage",
+          "applicability": "applicable",
+          "semantics": "expected_per_attack",
+          "status": "qualified",
+          "boundary": "Attempted attack expectation after hit chance; not raw damage per landed hit."
+        },
+        {
+          "metricId": "HitDPS",
+          "oracleKey": "TotalDPS",
+          "applicability": "applicable",
+          "semantics": "damage_per_second",
+          "status": "qualified",
+          "boundary": "Direct hit DPS for this exact skill and state."
+        }
+      ],
+      "evidenceFixtureIds": ["poe2_naked_sorc_spark"],
+      "qualifyingEvidenceFixtureIds": ["poe2_naked_sorc_spark"],
+      "evidenceLinks": [
+        "https://github.com/wangyu0426/WebPoB/actions/runs/46134466015",
+        "https://github.com/wangyu0426/WebPoB/blob/main/scripts/oracle-diff/src/benchmarks.ts"
+      ],
+      "knownInteractions": ["The Oracle context identifies Spark and player output for this fixture."],
+      "exclusions": [
+        "No claim about other skills, supports, equipment, weapon sets, ascendancies, or interactions.",
+        "This core smoke does not make the full build certified."
+      ]
+    },
+    {
+      "mechanicId": "poe2.weapon-set-and-conditional-state",
+      "game": "poe2",
+      "dataRevisionId": "webpob-data-poe2-0_5-pinned",
+      "oracleRevisionId": "pob-poe2-601768bd-pinned",
+      "status": "untested",
+      "summary": "Weapon-set and conditional passive fixtures exist in the legacy corpus; this mechanic family has no current pinned native qualification here.",
+      "inputBoundary": {
+        "legalLevelRange": [1, 100],
+        "demonstratedLevelRanges": [],
+        "skillGemIds": [],
+        "supportGemIds": [],
+        "conditions": ["Historical v1 snapshot only."]
+      },
+      "metrics": [
+        {
+          "metricId": "FullDPS",
+          "oracleKey": "FullDPS",
+          "applicability": "conditional",
+          "semantics": "conditional_state",
+          "status": "untested",
+          "condition": "Depends on enabled skill groups and the active weapon-set/passive context.",
+          "boundary": "No qualified state transition matrix."
+        }
+      ],
+      "evidenceFixtureIds": ["poe2_weapon_set2_passives_swap"],
+      "qualifyingEvidenceFixtureIds": [],
+      "evidenceLinks": ["https://github.com/wangyu0426/WebPoB/blob/main/fixtures/oracle/snapshots.json"],
+      "knownInteractions": ["PoE 2 weapon-set selection affects active weapon and passive allocations."],
+      "exclusions": ["Existing PoE 2 behavior is retained; this row makes no new qualification claim."]
+    },
+    {
+      "mechanicId": "poe2.unknown-modifier-and-identity-admission",
+      "game": "poe2",
+      "dataRevisionId": "webpob-data-poe2-0_5-pinned",
+      "oracleRevisionId": "pob-poe2-601768bd-pinned",
+      "status": "unsupported",
+      "summary": "The downstream fail-closed contract is not yet integrated for unknown modifiers or unresolved gem/skill identity in PoE 2.",
+      "inputBoundary": {
+        "legalLevelRange": [1, 100],
+        "demonstratedLevelRanges": [],
+        "skillGemIds": [],
+        "supportGemIds": [],
+        "conditions": ["Admission contract is specified here but is not wired into calculateBuild."]
+      },
+      "metrics": [
+        {
+          "metricId": "poe2-input-admission",
+          "oracleKey": null,
+          "applicability": "unknown",
+          "semantics": "conditional_state",
+          "status": "unsupported",
+          "boundary": "Unknown inputs need actionable diagnostics before any certification claim."
+        }
+      ],
+      "evidenceFixtureIds": [],
+      "qualifyingEvidenceFixtureIds": [],
+      "evidenceLinks": ["https://github.com/wangyu0426/WebPoB/blob/main/packages/calc/src/modParser.ts"],
+      "knownInteractions": ["PoE 2 gem names and [Key|Display] forms require resolved identity before qualification."],
+      "exclusions": ["This entry does not change PoE 2 calculation or UI behavior."]
+    }
+  ]
+}
