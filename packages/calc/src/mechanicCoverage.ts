@@ -68,6 +68,9 @@ export interface MechanicCoverageManifest {
   mechanics: MechanicCoverageEntry[];
 }
 
+/** Complete caller-supplied list of fixture IDs known to the pinned evidence registry. */
+export type MechanicCoverageFixtureIdInventory = readonly string[];
+
 export type AdmissionSignalCode =
   | 'UNKNOWN_MODIFIER'
   | 'UNRESOLVED_SKILL_IDENTITY'
@@ -153,13 +156,47 @@ function hasUniqueValues(values: readonly string[]): boolean {
   return new Set(values).size === values.length;
 }
 
+function isFixtureIdInventory(value: unknown): value is readonly string[] {
+  return Array.isArray(value) && value.every(isString) && hasUniqueValues(value);
+}
+
+function hasKnownFixtureReferences(
+  entry: MechanicCoverageEntry,
+  fixtureIdInventory: readonly string[],
+): boolean {
+  if (
+    !isFixtureIdInventory(fixtureIdInventory) ||
+    !isStringArray(entry.evidenceFixtureIds) ||
+    !hasUniqueValues(entry.evidenceFixtureIds) ||
+    !isStringArray(entry.qualifyingEvidenceFixtureIds) ||
+    !hasUniqueValues(entry.qualifyingEvidenceFixtureIds)
+  ) {
+    return false;
+  }
+  const knownFixtureIds = new Set(fixtureIdInventory);
+  return (
+    entry.evidenceFixtureIds.every((fixtureId) => knownFixtureIds.has(fixtureId)) &&
+    entry.qualifyingEvidenceFixtureIds.every((fixtureId) => knownFixtureIds.has(fixtureId))
+  );
+}
+
 /**
  * Performs the runtime checks that accompany the version 1 JSON Schema.
- * It also checks references between a mechanic and the pinned game revisions.
+ * It checks references between a mechanic and the pinned game revisions and
+ * requires the complete fixture ID inventory used by the caller.
  */
-export function validateMechanicCoverageManifest(value: unknown): string[] {
+export function validateMechanicCoverageManifest(
+  value: unknown,
+  fixtureIdInventory: MechanicCoverageFixtureIdInventory,
+): string[] {
   const errors: string[] = [];
   if (!isRecord(value)) return ['manifest must be an object'];
+  if (!isFixtureIdInventory(fixtureIdInventory)) {
+    errors.push('fixtureIdInventory must be a unique string array of known fixture IDs');
+  }
+  const knownFixtureIds = isFixtureIdInventory(fixtureIdInventory)
+    ? new Set(fixtureIdInventory)
+    : undefined;
 
   if (value.schemaVersion !== 1) errors.push('schemaVersion must be 1');
   if (!isString(value.coverageVersion) || !/^[0-9]+\.[0-9]+\.[0-9]+$/.test(value.coverageVersion)) {
@@ -325,6 +362,12 @@ export function validateMechanicCoverageManifest(value: unknown): string[] {
     const qualifyingEvidenceFixtureIds = candidate.qualifyingEvidenceFixtureIds;
     if (!isStringArray(evidenceFixtureIds) || !hasUniqueValues(evidenceFixtureIds)) {
       errors.push(prefix + '.evidenceFixtureIds must be a unique string array');
+    } else if (knownFixtureIds) {
+      for (const fixtureId of evidenceFixtureIds) {
+        if (!knownFixtureIds.has(fixtureId)) {
+          errors.push(prefix + '.evidenceFixtureIds references unknown fixture ID: ' + fixtureId);
+        }
+      }
     }
     if (!isStringArray(qualifyingEvidenceFixtureIds) || !hasUniqueValues(qualifyingEvidenceFixtureIds)) {
       errors.push(prefix + '.qualifyingEvidenceFixtureIds must be a unique string array');
@@ -333,6 +376,13 @@ export function validateMechanicCoverageManifest(value: unknown): string[] {
       qualifyingEvidenceFixtureIds.some((fixtureId) => !evidenceFixtureIds.includes(fixtureId))
     ) {
       errors.push(prefix + '.qualifyingEvidenceFixtureIds must be included in evidenceFixtureIds');
+    }
+    if (isStringArray(qualifyingEvidenceFixtureIds) && knownFixtureIds) {
+      for (const fixtureId of qualifyingEvidenceFixtureIds) {
+        if (!knownFixtureIds.has(fixtureId)) {
+          errors.push(prefix + '.qualifyingEvidenceFixtureIds references unknown fixture ID: ' + fixtureId);
+        }
+      }
     }
     if (
       candidate.status === 'qualified' &&
@@ -389,10 +439,14 @@ export function validateMechanicCoverageManifest(value: unknown): string[] {
  * True only for one declared mechanic claim with pinned, qualifying fixture evidence
  * and qualified status for each applicable metric. This does not certify a whole build.
  */
-export function isCoverageClaimQualified(entry: MechanicCoverageEntry): boolean {
+export function isCoverageClaimQualified(
+  entry: MechanicCoverageEntry,
+  fixtureIdInventory: MechanicCoverageFixtureIdInventory,
+): boolean {
   return (
     entry.status === 'qualified' &&
     entry.metrics.length > 0 &&
+    hasKnownFixtureReferences(entry, fixtureIdInventory) &&
     entry.qualifyingEvidenceFixtureIds.length > 0 &&
     entry.qualifyingEvidenceFixtureIds.every((id) => entry.evidenceFixtureIds.includes(id)) &&
     entry.metrics.every(
@@ -442,14 +496,25 @@ const SIGNAL_MESSAGES: Record<AdmissionSignalCode, string> = {
 
 /**
  * Admission helper for downstream callers. It does not change calculateBuild;
- * callers supply the mechanics they need and any unresolved-input signals.
+ * callers supply the mechanics they need, the known fixture ID inventory, and
+ * any unresolved-input signals.
  */
 export function evaluateCoverageAdmission(
   entries: readonly MechanicCoverageEntry[],
   context: CoverageAdmissionContext,
+  fixtureIdInventory: MechanicCoverageFixtureIdInventory,
   signals: readonly AdmissionSignal[] = [],
 ): CoverageAdmissionResult {
   const diagnostics: CoverageAdmissionDiagnostic[] = [];
+
+  if (!isFixtureIdInventory(fixtureIdInventory)) {
+    diagnostics.push({
+      code: 'FIXTURE_ID_INVENTORY_INVALID',
+      source: 'coverage',
+      message: 'The known fixture ID inventory is missing, malformed, or contains duplicate IDs.',
+      action: 'Provide the complete, unique fixture ID inventory before evaluating certified coverage.',
+    });
+  }
 
   if (entries.length === 0) {
     diagnostics.push({
@@ -469,7 +534,19 @@ export function evaluateCoverageAdmission(
         action: 'Keep output diagnostic-only and review the linked evidence or add a qualifying fixture.',
       });
     }
-    if (entry.status === 'qualified' && !isCoverageClaimQualified(entry)) {
+    if (entry.status === 'qualified' && !hasKnownFixtureReferences(entry, fixtureIdInventory)) {
+      diagnostics.push({
+        code: 'UNKNOWN_EVIDENCE_FIXTURE',
+        source: entry.mechanicId,
+        message: 'One or more evidence fixture IDs do not resolve in the known fixture inventory.',
+        action: 'Use fixture IDs from the pinned inventory or keep the output diagnostic-only.',
+      });
+    }
+    if (
+      entry.status === 'qualified' &&
+      hasKnownFixtureReferences(entry, fixtureIdInventory) &&
+      !isCoverageClaimQualified(entry, fixtureIdInventory)
+    ) {
       diagnostics.push({
         code: 'METRIC_COVERAGE_INCOMPLETE',
         source: entry.mechanicId,

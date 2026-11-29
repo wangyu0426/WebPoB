@@ -27,6 +27,7 @@ const benchmarkSource = fs.readFileSync(
 const benchmarkIds = new Set(
   [...benchmarkSource.matchAll(/id:\s*'([^']+)'/g)].map((match) => match[1]!),
 );
+const fixtureIdInventory = [...benchmarkIds];
 
 function findMechanic(mechanicId: string): MechanicCoverageEntry {
   const entry = manifest.mechanics.find((candidate) => candidate.mechanicId === mechanicId);
@@ -55,7 +56,7 @@ describe('versioned mechanic coverage contract', () => {
     expect(gameDataRevisionSchema.required).toEqual(
       expect.arrayContaining(['treeFileSha256', 'gemsFileSha256', 'basesFileSha256']),
     );
-    expect(validateMechanicCoverageManifest(manifest)).toEqual([]);
+    expect(validateMechanicCoverageManifest(manifest, fixtureIdInventory)).toEqual([]);
   });
 
   it('binds game, data, Oracle, runtime, and fixture references to checked-in pins', () => {
@@ -111,14 +112,22 @@ describe('versioned mechanic coverage contract', () => {
       mechanics: unknown[];
     };
     delete missingTreeHash.revisions.games.poe1!.treeFileSha256;
-    expect(validateMechanicCoverageManifest(missingTreeHash).some((error) => error.includes('treeFileSha256'))).toBe(true);
+    expect(
+      validateMechanicCoverageManifest(missingTreeHash, fixtureIdInventory).some((error) =>
+        error.includes('treeFileSha256'),
+      ),
+    ).toBe(true);
 
     const malformedGemHash = structuredClone(manifest) as unknown as {
       revisions: { games: Record<string, Record<string, unknown>> };
       mechanics: unknown[];
     };
     malformedGemHash.revisions.games.poe2!.gemsFileSha256 = 'not-a-sha256';
-    expect(validateMechanicCoverageManifest(malformedGemHash).some((error) => error.includes('gemsFileSha256'))).toBe(true);
+    expect(
+      validateMechanicCoverageManifest(malformedGemHash, fixtureIdInventory).some((error) =>
+        error.includes('gemsFileSha256'),
+      ),
+    ).toBe(true);
 
     const malformedOptionalClusterHash = structuredClone(manifest) as unknown as {
       revisions: { games: Record<string, Record<string, unknown>> };
@@ -126,25 +135,78 @@ describe('versioned mechanic coverage contract', () => {
     };
     malformedOptionalClusterHash.revisions.games.poe1!.clustersFileSha256 = 'invalid';
     expect(
-      validateMechanicCoverageManifest(malformedOptionalClusterHash).some((error) =>
+      validateMechanicCoverageManifest(malformedOptionalClusterHash, fixtureIdInventory).some((error) =>
         error.includes('clustersFileSha256'),
       ),
     ).toBe(true);
   });
 
+  it('rejects evidence fixture references outside the supplied inventory', () => {
+    const original = findMechanic('poe1.active-skill.cyclone-impale-brutality-core');
+    const inventedFixtureId = 'poe1_cyclone_fixture_not_in_inventory';
+    const entryWithInventedEvidence: MechanicCoverageEntry = {
+      ...original,
+      evidenceFixtureIds: [inventedFixtureId],
+      qualifyingEvidenceFixtureIds: [inventedFixtureId],
+    };
+    const invalidManifest: MechanicCoverageManifest = {
+      ...manifest,
+      mechanics: manifest.mechanics.map((entry) =>
+        entry.mechanicId === original.mechanicId ? entryWithInventedEvidence : entry,
+      ),
+    };
+
+    const validationErrors = validateMechanicCoverageManifest(invalidManifest, fixtureIdInventory);
+    expect(validationErrors.some((error) => error.includes('evidenceFixtureIds references unknown fixture ID'))).toBe(true);
+    expect(
+      validationErrors.some((error) => error.includes('qualifyingEvidenceFixtureIds references unknown fixture ID')),
+    ).toBe(true);
+    expect(isCoverageClaimQualified(entryWithInventedEvidence, fixtureIdInventory)).toBe(false);
+
+    const admission = evaluateCoverageAdmission(
+      [entryWithInventedEvidence],
+      contextFor(entryWithInventedEvidence),
+      fixtureIdInventory,
+    );
+    expect(admission.certifiable).toBe(false);
+    expect(admission.diagnostics.some((diagnostic) => diagnostic.code === 'UNKNOWN_EVIDENCE_FIXTURE')).toBe(true);
+  });
+
+  it('fails closed when no valid fixture ID inventory is supplied', () => {
+    expect(
+      validateMechanicCoverageManifest(manifest, undefined as unknown as readonly string[]).some((error) =>
+        error.includes('fixtureIdInventory'),
+      ),
+    ).toBe(true);
+
+    const entry = findMechanic('poe1.active-skill.cyclone-impale-brutality-core');
+    expect(isCoverageClaimQualified(entry, undefined as unknown as readonly string[])).toBe(false);
+    const admission = evaluateCoverageAdmission(
+      [entry],
+      contextFor(entry),
+      undefined as unknown as readonly string[],
+    );
+    expect(admission.certifiable).toBe(false);
+    expect(admission.diagnostics.some((diagnostic) => diagnostic.code === 'FIXTURE_ID_INVENTORY_INVALID')).toBe(true);
+  });
+
   it('admits only the exact qualified core claims and fails closed for other statuses', () => {
     const positivePoe1 = findMechanic('poe1.active-skill.cyclone-impale-brutality-core');
     const positivePoe2 = findMechanic('poe2.active-skill.spark-core-smoke');
-    expect(isCoverageClaimQualified(positivePoe1)).toBe(true);
-    expect(evaluateCoverageAdmission([positivePoe1], contextFor(positivePoe1)).decision).toBe('certifiable');
-    expect(isCoverageClaimQualified(positivePoe2)).toBe(true);
-    expect(evaluateCoverageAdmission([positivePoe2], contextFor(positivePoe2)).decision).toBe('certifiable');
+    expect(isCoverageClaimQualified(positivePoe1, fixtureIdInventory)).toBe(true);
+    expect(evaluateCoverageAdmission([positivePoe1], contextFor(positivePoe1), fixtureIdInventory).decision).toBe(
+      'certifiable',
+    );
+    expect(isCoverageClaimQualified(positivePoe2, fixtureIdInventory)).toBe(true);
+    expect(evaluateCoverageAdmission([positivePoe2], contextFor(positivePoe2), fixtureIdInventory).decision).toBe(
+      'certifiable',
+    );
 
     for (const status of ['mismatch', 'unsupported', 'untested'] as const) {
       const entry = manifest.mechanics.find((candidate) => candidate.status === status);
       expect(entry, 'example status ' + status).toBeDefined();
-      expect(isCoverageClaimQualified(entry!)).toBe(false);
-      expect(evaluateCoverageAdmission([entry!], contextFor(entry!)).certifiable).toBe(false);
+      expect(isCoverageClaimQualified(entry!, fixtureIdInventory)).toBe(false);
+      expect(evaluateCoverageAdmission([entry!], contextFor(entry!), fixtureIdInventory).certifiable).toBe(false);
     }
   });
 
@@ -158,36 +220,45 @@ describe('versioned mechanic coverage contract', () => {
     };
     const missingEvidence: MechanicCoverageEntry = { ...base, qualifyingEvidenceFixtureIds: [] };
 
-    expect(isCoverageClaimQualified(untestedMetric)).toBe(false);
-    expect(evaluateCoverageAdmission([untestedMetric], contextFor(untestedMetric)).decision).toBe('diagnostic_only');
-    expect(isCoverageClaimQualified(missingEvidence)).toBe(false);
-    expect(evaluateCoverageAdmission([missingEvidence], contextFor(missingEvidence)).decision).toBe('diagnostic_only');
+    expect(isCoverageClaimQualified(untestedMetric, fixtureIdInventory)).toBe(false);
+    expect(
+      evaluateCoverageAdmission([untestedMetric], contextFor(untestedMetric), fixtureIdInventory).decision,
+    ).toBe('diagnostic_only');
+    expect(isCoverageClaimQualified(missingEvidence, fixtureIdInventory)).toBe(false);
+    expect(
+      evaluateCoverageAdmission([missingEvidence], contextFor(missingEvidence), fixtureIdInventory).decision,
+    ).toBe('diagnostic_only');
   });
 
   it('returns actionable diagnostics for unknown modifiers, unresolved identity, config, and interactions', () => {
     const unsupportedModifier = findMechanic('poe1.unknown-modifier-admission');
-    const result = evaluateCoverageAdmission([unsupportedModifier], contextFor(unsupportedModifier), [
-      {
-        code: 'UNKNOWN_MODIFIER',
-        source: 'item.explicits[2]',
-        action: 'Add a parser rule for this stat line or leave this build diagnostic-only.',
-      },
-      {
-        code: 'UNRESOLVED_SKILL_IDENTITY',
-        source: 'skills[0].gems[0]',
-        action: 'Resolve the canonical game gem and skill identity before certifying support compatibility.',
-      },
-      {
-        code: 'UNSUPPORTED_CONFIGURATION',
-        source: 'config.enemyIsMoving',
-        action: 'Map this option to a qualified configuration state or keep the result diagnostic-only.',
-      },
-      {
-        code: 'UNQUALIFIED_INTERACTION',
-        source: 'conversion+ailment',
-        action: 'Add a pinned fixture for this interaction before certifying the combined result.',
-      },
-    ]);
+    const result = evaluateCoverageAdmission(
+      [unsupportedModifier],
+      contextFor(unsupportedModifier),
+      fixtureIdInventory,
+      [
+        {
+          code: 'UNKNOWN_MODIFIER',
+          source: 'item.explicits[2]',
+          action: 'Add a parser rule for this stat line or leave this build diagnostic-only.',
+        },
+        {
+          code: 'UNRESOLVED_SKILL_IDENTITY',
+          source: 'skills[0].gems[0]',
+          action: 'Resolve the canonical game gem and skill identity before certifying support compatibility.',
+        },
+        {
+          code: 'UNSUPPORTED_CONFIGURATION',
+          source: 'config.enemyIsMoving',
+          action: 'Map this option to a qualified configuration state or keep the result diagnostic-only.',
+        },
+        {
+          code: 'UNQUALIFIED_INTERACTION',
+          source: 'conversion+ailment',
+          action: 'Add a pinned fixture for this interaction before certifying the combined result.',
+        },
+      ],
+    );
 
     expect(result.decision).toBe('diagnostic_only');
     expect(result.certifiable).toBe(false);
@@ -215,7 +286,7 @@ describe('versioned mechanic coverage contract', () => {
     ];
 
     for (const context of invalidContexts) {
-      const result = evaluateCoverageAdmission([entry], context);
+      const result = evaluateCoverageAdmission([entry], context, fixtureIdInventory);
       expect(result.certifiable).toBe(false);
       expect(result.diagnostics.some((diagnostic) => diagnostic.code === 'INPUT_BOUNDARY_MISMATCH')).toBe(true);
     }
@@ -226,7 +297,7 @@ describe('versioned mechanic coverage contract', () => {
     duplicate.mechanics[1] = { ...duplicate.mechanics[1]!, mechanicId: duplicate.mechanics[0]!.mechanicId };
     duplicate.mechanics[0] = { ...duplicate.mechanics[0]!, qualifyingEvidenceFixtureIds: [] };
     duplicate.mechanics[2] = { ...duplicate.mechanics[2]!, dataRevisionId: 'unlocked-data' };
-    const errors = validateMechanicCoverageManifest(duplicate);
+    const errors = validateMechanicCoverageManifest(duplicate, fixtureIdInventory);
 
     expect(errors.some((error) => error.includes('duplicated'))).toBe(true);
     expect(errors.some((error) => error.includes('without qualifying evidence'))).toBe(true);
