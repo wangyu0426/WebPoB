@@ -46,7 +46,17 @@ export interface MechanicCoverageManifest {
   coverageVersion: string;
   revisions: {
     dataManifestSha256: string;
-    games: Record<GameId, { revisionId: string; treeVersion: string }>;
+    games: Record<
+      GameId,
+      {
+        revisionId: string;
+        treeVersion: string;
+        treeFileSha256: string;
+        gemsFileSha256: string;
+        basesFileSha256: string;
+        clustersFileSha256?: string;
+      }
+    >;
     oracle: Record<GameId, { revisionId: string; repository: string; commit: string }>;
     runtime: {
       luajitRevision: string;
@@ -169,6 +179,19 @@ export function validateMechanicCoverageManifest(value: unknown): string[] {
       const dataRevision = isRecord(games) ? games[game] : undefined;
       if (!isRecord(dataRevision) || !isString(dataRevision.revisionId) || !isString(dataRevision.treeVersion)) {
         errors.push('revisions.games.' + game + ' must declare a revisionId and treeVersion');
+      }
+      if (isRecord(dataRevision)) {
+        for (const field of ['treeFileSha256', 'gemsFileSha256', 'basesFileSha256'] as const) {
+          if (!isString(dataRevision[field]) || !SHA256.test(dataRevision[field])) {
+            errors.push('revisions.games.' + game + '.' + field + ' must be a SHA-256 digest');
+          }
+        }
+        if (
+          Object.prototype.hasOwnProperty.call(dataRevision, 'clustersFileSha256') &&
+          (!isString(dataRevision.clustersFileSha256) || !SHA256.test(dataRevision.clustersFileSha256))
+        ) {
+          errors.push('revisions.games.' + game + '.clustersFileSha256 must be a SHA-256 digest when present');
+        }
       }
       const oracleRevision = isRecord(oracle) ? oracle[game] : undefined;
       if (

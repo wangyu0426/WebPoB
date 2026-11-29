@@ -51,6 +51,10 @@ describe('versioned mechanic coverage contract', () => {
     expect(schema.$schema).toBe('https://json-schema.org/draft/2020-12/schema');
     expect(schema.$defs).toHaveProperty('mechanic');
     expect(schema.$defs).toHaveProperty('metric');
+    const gameDataRevisionSchema = schema.$defs?.gameDataRevision as { required?: string[] };
+    expect(gameDataRevisionSchema.required).toEqual(
+      expect.arrayContaining(['treeFileSha256', 'gemsFileSha256', 'basesFileSha256']),
+    );
     expect(validateMechanicCoverageManifest(manifest)).toEqual([]);
   });
 
@@ -63,6 +67,28 @@ describe('versioned mechanic coverage contract', () => {
     expect(manifest.revisions.runtime.luajitRevision).toBe(pins.runtime.luajit.revision);
     expect(manifest.revisions.runtime.luajitVersion).toBe(pins.runtime.luajit.version);
     expect(manifest.revisions.runtime.utf8Version).toBe(pins.runtime.luajit.utf8Module.version);
+
+    expect(manifest.revisions.games.poe1.treeFileSha256).toBe(
+      pins.dataFiles['apps/web/public/data/poe1-tree-3_30.json'],
+    );
+    expect(manifest.revisions.games.poe1.gemsFileSha256).toBe(
+      pins.dataFiles['apps/web/public/data/poe1-gems.json'],
+    );
+    expect(manifest.revisions.games.poe1.basesFileSha256).toBe(
+      pins.dataFiles['apps/web/public/data/poe1-bases.json'],
+    );
+    expect(manifest.revisions.games.poe1.clustersFileSha256).toBe(
+      pins.dataFiles['apps/web/public/data/poe1-clusters.json'],
+    );
+    expect(manifest.revisions.games.poe2.treeFileSha256).toBe(
+      pins.dataFiles['apps/web/public/data/poe2-tree-0_5.json'],
+    );
+    expect(manifest.revisions.games.poe2.gemsFileSha256).toBe(
+      pins.dataFiles['apps/web/public/data/poe2-gems.json'],
+    );
+    expect(manifest.revisions.games.poe2.basesFileSha256).toBe(
+      pins.dataFiles['apps/web/public/data/poe2-bases.json'],
+    );
 
     for (const [relativePath, expectedSha256] of Object.entries(pins.dataFiles) as Array<[string, string]>) {
       const actualSha256 = createHash('sha256').update(fs.readFileSync(path.join(rootDir, relativePath))).digest('hex');
@@ -77,6 +103,33 @@ describe('versioned mechanic coverage contract', () => {
     expect(manifest.mechanics.map((entry) => entry.mechanicId).length).toBe(
       new Set(manifest.mechanics.map((entry) => entry.mechanicId)).size,
     );
+  });
+
+  it('rejects missing or malformed per-game artifact hashes', () => {
+    const missingTreeHash = structuredClone(manifest) as unknown as {
+      revisions: { games: Record<string, Record<string, unknown>> };
+      mechanics: unknown[];
+    };
+    delete missingTreeHash.revisions.games.poe1!.treeFileSha256;
+    expect(validateMechanicCoverageManifest(missingTreeHash).some((error) => error.includes('treeFileSha256'))).toBe(true);
+
+    const malformedGemHash = structuredClone(manifest) as unknown as {
+      revisions: { games: Record<string, Record<string, unknown>> };
+      mechanics: unknown[];
+    };
+    malformedGemHash.revisions.games.poe2!.gemsFileSha256 = 'not-a-sha256';
+    expect(validateMechanicCoverageManifest(malformedGemHash).some((error) => error.includes('gemsFileSha256'))).toBe(true);
+
+    const malformedOptionalClusterHash = structuredClone(manifest) as unknown as {
+      revisions: { games: Record<string, Record<string, unknown>> };
+      mechanics: unknown[];
+    };
+    malformedOptionalClusterHash.revisions.games.poe1!.clustersFileSha256 = 'invalid';
+    expect(
+      validateMechanicCoverageManifest(malformedOptionalClusterHash).some((error) =>
+        error.includes('clustersFileSha256'),
+      ),
+    ).toBe(true);
   });
 
   it('admits only the exact qualified core claims and fails closed for other statuses', () => {
