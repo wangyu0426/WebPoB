@@ -16,9 +16,19 @@ const manifestPath = path.join(rootDir, 'fixtures/mechanics/coverage.v1.json');
 const schemaPath = path.join(rootDir, 'schemas/mechanic-coverage-v1.schema.json');
 const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as MechanicCoverageManifest;
 const pins = JSON.parse(fs.readFileSync(path.join(rootDir, 'scripts/oracle-diff/oracle-pins.json'), 'utf8'));
+interface JsonSchemaNode {
+  type?: string;
+  minimum?: number;
+  maximum?: number;
+  minItems?: number;
+  maxItems?: number;
+  prefixItems?: JsonSchemaNode[];
+  items?: JsonSchemaNode | false;
+  properties?: Record<string, JsonSchemaNode>;
+}
 const schema = JSON.parse(fs.readFileSync(schemaPath, 'utf8')) as {
   $schema?: string;
-  $defs?: Record<string, unknown>;
+  $defs?: Record<string, JsonSchemaNode>;
 };
 const benchmarkSource = fs.readFileSync(
   path.join(rootDir, 'scripts/oracle-diff/src/benchmarks.ts'),
@@ -28,6 +38,22 @@ const benchmarkIds = new Set(
   [...benchmarkSource.matchAll(/id:\s*'([^']+)'/g)].map((match) => match[1]!),
 );
 const fixtureIdInventory = [...benchmarkIds];
+
+function schemaAcceptsLevelTuple(tupleSchema: JsonSchemaNode | undefined, tuple: unknown): boolean {
+  if (!tupleSchema || !Array.isArray(tuple) || !Array.isArray(tupleSchema.prefixItems)) return false;
+  if (tuple.length < (tupleSchema.minItems ?? 0)) return false;
+  if (tupleSchema.maxItems !== undefined && tuple.length > tupleSchema.maxItems) return false;
+  if (tupleSchema.items === false && tuple.length > tupleSchema.prefixItems.length) return false;
+
+  return tuple.every((value, index) => {
+    const itemSchema = tupleSchema.prefixItems?.[index];
+    if (!itemSchema || !Number.isInteger(value)) return false;
+    return (
+      (itemSchema.minimum === undefined || (value as number) >= itemSchema.minimum) &&
+      (itemSchema.maximum === undefined || (value as number) <= itemSchema.maximum)
+    );
+  });
+}
 
 function findMechanic(mechanicId: string): MechanicCoverageEntry {
   const entry = manifest.mechanics.find((candidate) => candidate.mechanicId === mechanicId);
@@ -57,6 +83,36 @@ describe('versioned mechanic coverage contract', () => {
       expect.arrayContaining(['treeFileSha256', 'gemsFileSha256', 'basesFileSha256']),
     );
     expect(validateMechanicCoverageManifest(manifest, fixtureIdInventory)).toEqual([]);
+  });
+
+  it('bounds both endpoints in legal and demonstrated level-range schema tuples', () => {
+    const mechanicSchema = schema.$defs?.mechanic;
+    const inputBoundary = mechanicSchema?.properties?.inputBoundary;
+    const properties = inputBoundary?.properties;
+    const legalRangeSchema = properties?.legalLevelRange;
+    const demonstratedRangesSchema = properties?.demonstratedLevelRanges;
+    const demonstratedRangeSchema =
+      demonstratedRangesSchema && typeof demonstratedRangesSchema.items === 'object'
+        ? demonstratedRangesSchema.items
+        : undefined;
+
+    for (const tupleSchema of [legalRangeSchema, demonstratedRangeSchema]) {
+      expect(tupleSchema?.prefixItems).toHaveLength(2);
+      expect(tupleSchema?.prefixItems?.[0]).toMatchObject({ type: 'integer', minimum: 1, maximum: 100 });
+      expect(tupleSchema?.prefixItems?.[1]).toMatchObject({ type: 'integer', minimum: 1, maximum: 100 });
+      expect(schemaAcceptsLevelTuple(tupleSchema, [1, 100])).toBe(true);
+      expect(schemaAcceptsLevelTuple(tupleSchema, [1, 0])).toBe(false);
+      expect(schemaAcceptsLevelTuple(tupleSchema, [101, 100])).toBe(false);
+    }
+
+    const reversedRangeManifest = structuredClone(manifest) as MechanicCoverageManifest;
+    reversedRangeManifest.mechanics[0]!.inputBoundary.legalLevelRange = [100, 1];
+    reversedRangeManifest.mechanics[0]!.inputBoundary.demonstratedLevelRanges = [[100, 1]];
+    const runtimeErrors = validateMechanicCoverageManifest(reversedRangeManifest, fixtureIdInventory);
+    expect(runtimeErrors.some((error) => error.includes('legalLevelRange must be an ordered pair'))).toBe(true);
+    expect(runtimeErrors.some((error) => error.includes('demonstratedLevelRanges[0] must be a valid level pair'))).toBe(
+      true,
+    );
   });
 
   it('binds game, data, Oracle, runtime, and fixture references to checked-in pins', () => {
