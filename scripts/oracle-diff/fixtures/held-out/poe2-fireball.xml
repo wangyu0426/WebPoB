@@ -1,0 +1,23 @@
+<PathOfBuilding2>
+  <Build targetVersion="0_1" level="31" className="Sorceress" ascendClassName="None" mainSocketGroup="1"/>
+  <Tree activeSpec="1"><Spec classId="7" classInternalId="7" ascendClassId="0" treeVersion="0_5" nodes="54447,4739,44871"/></Tree>
+  <Items activeItemSet="1">
+    <Item id="1">
+Rarity: NORMAL
+Sapphire Ring
+Implicits: 1
++24% to Cold Resistance
+    </Item>
+    <ItemSet id="1"><Slot name="Ring 1" itemId="1"/></ItemSet>
+  </Items>
+  <Skills activeSkillSet="1" defaultGemQuality="0"><SkillSet id="1">
+    <Skill mainActiveSkill="1" mainActiveSkillCalcs="1" enabled="true" set1="true" set2="true">
+      <Gem gemId="Metadata/Items/Gems/SkillGemFireball" skillId="FireballPlayer" variantId="Fireball" nameSpec="Fireball" level="2" quality="0" enabled="true"/>
+      <Gem gemId="Metadata/Items/Gems/SkillGemRapidCastingSupport" skillId="SupportRapidCastingPlayer" nameSpec="Rapid Casting I" level="1" quality="0" enabled="true"/>
+    </Skill>
+  </SkillSet></Skills>
+  <Config activeConfigSet="1"><ConfigSet id="1">
+    <Input name="enemyLevel" number="30"/>
+    <Input name="enemyIsBoss" string="None"/>
+  </ConfigSet></Config>
+</PathOfBuilding2>
