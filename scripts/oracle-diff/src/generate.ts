@@ -44,6 +44,7 @@ export interface OracleGoldenSnapshot {
   presence?: OraclePresenceMetadata;
   nativeErrors: string[];
   oracle: OracleNumericOutput;
+  inputs?: unknown;
 }
 
 export interface NativeOracleExecutionResult {
@@ -52,11 +53,12 @@ export interface NativeOracleExecutionResult {
   presence?: OraclePresenceMetadata;
   nativeErrors: string[];
   oracle: OracleNumericOutput;
+  inputs?: unknown;
 }
 
 export async function runUpstreamOracle(
   bench: OracleBenchmarkCase,
-  opts: { luajitBin: string; luaCpath: string; timeoutMs?: number },
+  opts: { luajitBin: string; luaCpath: string; timeoutMs?: number; probeInputs?: boolean },
 ): Promise<NativeOracleExecutionResult> {
   const repoDir = path.join(
     ROOT_DIR,
@@ -64,15 +66,12 @@ export async function runUpstreamOracle(
   );
   const srcDir = path.join(repoDir, 'src');
 
-  const tmpXml = path.join(
-    os.tmpdir(),
-    `webpob_oracle_${bench.id}_${process.pid}_${Date.now()}.xml`,
-  );
-  await fs.writeFile(tmpXml, bench.xml, 'utf-8');
-
   const clibsPath = path.join(ROOT_DIR, '.cache/clibs/?.so');
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'webpob-oracle-'));
+  const tmpXml = path.join(tmpDir, 'input.xml');
 
   try {
+    await fs.writeFile(tmpXml, bench.xml, 'utf-8');
     const env = {
       ...process.env,
       LUA_PATH: `${path.join(repoDir, 'runtime/lua/?.lua')};${path.join(repoDir, 'runtime/lua/?/init.lua')};${srcDir}/?.lua`,
@@ -82,7 +81,8 @@ export async function runUpstreamOracle(
     let stderr = '';
     let processFailure: unknown;
     try {
-      const result = await execFileAsync(opts.luajitBin, [LUA_RUNNER, tmpXml], {
+      const args = opts.probeInputs ? [LUA_RUNNER, tmpXml, '--probe-inputs'] : [LUA_RUNNER, tmpXml];
+      const result = await execFileAsync(opts.luajitBin, args, {
         cwd: srcDir,
         env,
         maxBuffer: 10 * 1024 * 1024,
@@ -111,6 +111,7 @@ export async function runUpstreamOracle(
       presence?: OraclePresenceMetadata;
       nativeErrors?: string[];
       oracle?: OracleNumericOutput;
+      inputs?: unknown;
     };
 
     if (!parsed.oracle || typeof parsed.oracle !== 'object') {
@@ -148,9 +149,10 @@ export async function runUpstreamOracle(
       presence: parsed.presence,
       nativeErrors,
       oracle: parsed.oracle,
+      inputs: parsed.inputs,
     };
   } finally {
-    await fs.unlink(tmpXml).catch(() => {});
+    await fs.rm(tmpDir, { recursive: true, force: true });
   }
 }
 
@@ -162,12 +164,14 @@ export async function executePinnedBenchmark(
     runnerScriptDigest: string;
     timeoutMs?: number;
     preserveNativeErrorEvidence?: boolean;
+    probeInputs?: boolean;
   },
 ): Promise<OracleGoldenSnapshot> {
   const result = await runUpstreamOracle(bench, {
     luajitBin: ctx.runtime.bin,
     luaCpath: ctx.runtime.luaCpath,
     timeoutMs: ctx.timeoutMs,
+    probeInputs: ctx.probeInputs,
   });
   const pin = ctx.pins.upstream[bench.game];
   const inputDigest = sha256Buffer(bench.xml);
@@ -197,6 +201,7 @@ export async function executePinnedBenchmark(
     presence: result.presence,
     nativeErrors: result.nativeErrors,
     oracle: result.oracle,
+    inputs: result.inputs,
   };
   const provenanceErrors = validateSnapshotProvenance(snapshot, ctx.pins, ctx.runnerScriptDigest);
   if (provenanceErrors.length > 0) {

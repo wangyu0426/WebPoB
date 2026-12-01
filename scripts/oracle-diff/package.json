@@ -11,6 +11,6 @@
   },
   "scripts": {
     "build": "echo 'Oracle diff scripts run via tsx'",
-    "typecheck": "echo 'Oracle diff ready'"
+    "typecheck": "tsc -p tsconfig.json"
   }
 }

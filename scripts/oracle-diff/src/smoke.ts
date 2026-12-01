@@ -58,7 +58,7 @@ export function compareRepeatability(
   return { repeatable: diffs.length === 0, diffs };
 }
 
-async function loadLocalDatasets() {
+export async function loadLocalDatasets() {
   const dataDir = path.join(ROOT_DIR, 'apps/web/public/data');
   const poe1Tree = JSON.parse(await fs.readFile(path.join(dataDir, 'poe1-tree-3_30.json'), 'utf-8')) as CompactTreePayload;
   const poe2Tree = JSON.parse(await fs.readFile(path.join(dataDir, 'poe2-tree-0_5.json'), 'utf-8')) as CompactTreePayload;

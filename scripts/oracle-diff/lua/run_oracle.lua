@@ -219,11 +219,6 @@ for _, key in ipairs(fields) do
   end
 end
 
-local errOut = {}
-for _, e in ipairs(nativeErrors) do
-  errOut[#errOut + 1] = '"' .. jsonEscape(e) .. '"'
-end
-
 local luaVersion = (jit and jit.version) or _VERSION or "unknown"
 local pobVersion = (launch and launch.versionNumber) or (build and build.targetVersion) or nil
 
@@ -236,6 +231,86 @@ local ctxParts = {
   string.format('"pobVersion": %s', pobVersion and ('"' .. jsonEscape(pobVersion) .. '"') or "null"),
 }
 
+local function jsonString(value)
+  return value and ('"' .. jsonEscape(value) .. '"') or "null"
+end
+
+local function probeInputs()
+  local env = build.calcsTab.mainEnv
+  local spec = env.spec
+  local skill = env.player.mainSkill
+  local isPoe2 = xmlText:find("<PathOfBuilding2", 1, true) ~= nil
+  local function gem(effect)
+    return '{"id":' .. jsonString(effect.grantedEffect.id) ..
+      ',"level":' .. serializeValue(effect.level) ..
+      ',"quality":' .. serializeValue(effect.quality) .. '}'
+  end
+  local supports = {}
+  local requirementErrors = {}
+  for _, effect in ipairs(skill.effectList or {}) do
+    local definition = effect.grantedEffect
+    if definition.support then
+      supports[#supports + 1] = gem(effect)
+    end
+    local source = effect.srcInstance
+    local data = source and source.gemData
+    local entry = source and definition.levels[source.level]
+    if not data or not entry or not entry.levelRequirement then
+      requirementErrors[#requirementErrors + 1] = jsonString(definition.id .. ": missing gem requirements")
+    else
+      if env.player.level < entry.levelRequirement then
+        requirementErrors[#requirementErrors + 1] = jsonString(definition.id .. ": unmet level requirement")
+      end
+      for _, attr in ipairs({"Str", "Dex", "Int"}) do
+        local multi = data["req" .. attr] or 0
+        local required
+        if isPoe2 then
+          required = calcLib.getGemStatRequirement(entry.levelRequirement, multi, definition.support)
+        else
+          required = calcLib.getGemStatRequirement(entry.levelRequirement, definition.support, multi)
+        end
+        if required > (out[attr] or 0) then
+          requirementErrors[#requirementErrors + 1] = jsonString(definition.id .. ": unmet " .. attr .. " requirement")
+        end
+      end
+    end
+  end
+  table.sort(supports)
+  table.sort(requirementErrors)
+  local allocated = {}
+  for id in pairs(spec.allocNodes) do allocated[#allocated + 1] = id end
+  table.sort(allocated)
+  local items = {}
+  for slot, item in pairs(env.player.itemList) do
+    local mods = {}
+    for _, list in ipairs({item.implicitModLines or {}, item.explicitModLines or {}}) do
+      for _, mod in ipairs(list) do mods[#mods + 1] = jsonString(mod.line) end
+    end
+    table.sort(mods)
+    items[#items + 1] = jsonString(slot) .. ':{"base":' .. jsonString(item.baseName) ..
+      ',"mods":[' .. table.concat(mods, ",") .. ']}'
+  end
+  table.sort(items)
+  return ',"inputs":{"level":' .. serializeValue(env.player.level) ..
+    ',"classId":' .. jsonString(spec.curClassName) ..
+    ',"treeVersion":' .. jsonString(spec.treeVersion) ..
+    ',"nodes":[' .. table.concat(allocated, ",") .. ']' ..
+    ',"enemyLevel":' .. serializeValue(env.enemyLevel) ..
+    ',"boss":' .. jsonString(env.configInput.enemyIsBoss) ..
+    ',"active":' .. gem(skill.activeEffect) ..
+    ',"supports":[' .. table.concat(supports, ",") .. ']' ..
+    ',"requirementErrors":[' .. table.concat(requirementErrors, ",") .. ']' ..
+    ',"gear":{' .. table.concat(items, ",") .. '}}'
+end
+
+local inputsJson = ""
+if arg[2] == "--probe-inputs" and #nativeErrors == 0 then
+  captureCall("probeInputs", function() inputsJson = probeInputs() end)
+end
+
+local errOut = {}
+for _, e in ipairs(nativeErrors) do errOut[#errOut + 1] = jsonString(e) end
+
 -- Emit clean JSON bounded by markers so TS runner parses cleanly even if Lua logged warnings
 origPrint("__ORACLE_JSON_START__")
 origPrint(
@@ -245,7 +320,7 @@ origPrint(
   ', "missingCount": ' .. tostring(#missingFields) ..
   ', "presentFields": [' .. table.concat(presentFields, ", ") ..
   '], "missingFields": [' .. table.concat(missingFields, ", ") ..
-  ']}, "oracle": {' .. table.concat(pairsOut, ", ") .. '}}'
+  ']}, "oracle": {' .. table.concat(pairsOut, ", ") .. '}' .. inputsJson .. '}'
 )
 origPrint("__ORACLE_JSON_END__")
 if #nativeErrors > 0 then

@@ -235,7 +235,14 @@ function injectAttributeScaling(db: ModDB, str: number, dex: number, int: number
  * Pure TypeScript Path of Building calculation engine.
  * Supports both PoE 1 and PoE 2 via `GameRuleset`, with full stat breakdowns.
  */
-export function calculateBuild(build: Build): CalcOutput {
+/** Optional evidence from the main offence calculation. */
+export interface CalcSkillResolution {
+  groupId: string;
+  active: { id: string; level: number; quality: number } | null;
+  supports: Array<{ id: string; level: number; quality: number }>;
+}
+
+export function calculateBuild(build: Build, onSkillResolved?: (resolution: CalcSkillResolution) => void): CalcOutput {
   const ruleset = getRuleset(build.game);
   const classDef = getClassDef(build.game, build.classId);
   const tree = getTreeForGame(build.game);
@@ -1294,7 +1301,7 @@ function expandPerSocketFilledMods(lines: readonly string[], filledSockets: numb
   };
 
   // 8. Compute Offence Output for Main Skill Group
-  const offence = computeOffence(build, db, defence);
+  const offence = computeOffence(build, db, defence, onSkillResolved);
 
   // Leech rates are capped by the standard PoE maximum recovery per second.
   const lifeLeechPct = db.sum('BASE', 'LifeLeech');
@@ -1427,12 +1434,17 @@ function resolveGemLevelEntry(def: GemDefinition, level: number) {
   };
 }
 
-function computeOffence(build: Build, globalDb: ModDB, defence: CalcDefenceOutput): CalcOffenceOutput {
+function computeOffence(
+  build: Build,
+  globalDb: ModDB,
+  defence: CalcDefenceOutput,
+  onSkillResolved?: (resolution: CalcSkillResolution) => void,
+): CalcOffenceOutput {
   const mainGroup =
     build.skills.find((g) => g.id === build.mainSkillGroupId && g.enabled) ??
     build.skills.find((g) => g.enabled);
 
-  const mainResult = computeGroupOffence(build, globalDb, defence, mainGroup);
+  const mainResult = computeGroupOffence(build, globalDb, defence, mainGroup, onSkillResolved);
 
   // PoB-compatible Full DPS aggregation across all enabled `includeInFullDps` skill groups
   const fullDpsGroups = build.skills.filter(
@@ -1479,6 +1491,7 @@ function computeGroupOffence(
   globalDb: ModDB,
   _defence: CalcDefenceOutput,
   mainGroup: Build['skills'][number] | undefined,
+  onSkillResolved?: (resolution: CalcSkillResolution) => void,
 ): { offence: CalcOffenceOutput; activeCount: number } {
   const emptyRanges: Record<DamageType, DamageRange> = {
     Physical: { min: 0, max: 0, average: 0 },
@@ -1544,10 +1557,11 @@ function computeGroupOffence(
     }
   }
 
+  const matchingSocketQuality = (def: GemDefinition) =>
+    build.game === 'poe1' && slotDefaultSocketColor && def.color === slotDefaultSocketColor ? 10 : 0;
+
   const applyGemQualityStats = (def: GemDefinition, rawQuality: number, sourcePrefix: string) => {
-    const socketBonus =
-      build.game === 'poe1' && slotDefaultSocketColor && def.color === slotDefaultSocketColor ? 10 : 0;
-    const effectiveQuality = rawQuality + socketBonus;
+    const effectiveQuality = rawQuality + matchingSocketQuality(def);
     if (effectiveQuality <= 0) return effectiveQuality;
     if (def.qualityStats) {
       for (const qs of def.qualityStats) {
@@ -1578,6 +1592,7 @@ function computeGroupOffence(
     inst: (typeof mainGroup.gems)[number];
     def: GemDefinition;
   }> = [];
+  const resolvedSupports = onSkillResolved ? [] as CalcSkillResolution['supports'] : undefined;
 
   let empowerLevelBonus = 0;
   let enhanceQualityBonus = 0;
@@ -1592,6 +1607,7 @@ function computeGroupOffence(
       const supBonus = resolveGemBonuses(def, globalDb, socketedRules);
       const effSupLevel = Math.min(40, Math.max(1, gemInst.level + supBonus.levelBonus));
       const effSupQuality = gemInst.quality + supBonus.qualityBonus;
+      resolvedSupports?.push({ id: def.id, level: effSupLevel, quality: effSupQuality + matchingSocketQuality(def) });
       const lower = def.name.en.toLowerCase();
       if (lower === 'empower' || lower === 'awakened empower') {
         empowerLevelBonus += Math.max(0, effSupLevel - 1);
@@ -1665,6 +1681,14 @@ function computeGroupOffence(
       (c, i) => i !== pickIdx && (c.def.modFlags & ModFlag.Attack) !== 0,
     );
     triggerAttackDef = companionAtk?.def;
+  }
+
+  if (onSkillResolved && resolvedSupports) {
+    onSkillResolved({
+      groupId: mainGroup.id,
+      active: activeDef ? { id: activeDef.id, level: activeLevel, quality: activeQuality } : null,
+      supports: resolvedSupports,
+    });
   }
 
   if (!activeDef) {

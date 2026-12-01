@@ -1,0 +1,23 @@
+<PathOfBuilding>
+  <Build targetVersion="3_0" level="24" className="Witch" ascendClassName="None" mainSocketGroup="1" bandit="None"/>
+  <Tree activeSpec="1"><Spec classId="3" ascendClassId="0" treeVersion="3_30" nodes="54447,57264"/></Tree>
+  <Items activeItemSet="1">
+    <Item id="1">
+Rarity: NORMAL
+Simple Robe
+Sockets: B-B
+Implicits: 0
+    </Item>
+    <ItemSet id="1"><Slot name="Body Armour" itemId="1"/></ItemSet>
+  </Items>
+  <Skills activeSkillSet="1" defaultGemQuality="0"><SkillSet id="1">
+    <Skill mainActiveSkill="1" mainActiveSkillCalcs="1" enabled="true" slot="Body Armour">
+      <Gem gemId="Metadata/Items/Gems/SkillGemFreezingPulse" skillId="FreezingPulse" nameSpec="Freezing Pulse" level="3" quality="0" enabled="true"/>
+      <Gem gemId="Metadata/Items/Gems/SkillGemSupportAddedLightningDamage" skillId="SupportAddedLightningDamage" nameSpec="Added Lightning Damage" level="1" quality="0" enabled="true"/>
+    </Skill>
+  </SkillSet></Skills>
+  <Config activeConfigSet="1"><ConfigSet id="1">
+    <Input name="enemyLevel" number="23"/>
+    <Input name="enemyIsBoss" string="None"/>
+  </ConfigSet></Config>
+</PathOfBuilding>
