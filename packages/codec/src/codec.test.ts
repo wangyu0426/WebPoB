@@ -51,6 +51,18 @@ describe('PoE 1 enemy boss resistances on import', () => {
     expect(res(xmlToBuild(buildToPobXml(xmlToBuild(xmlFor('poe1', cases[3]!)))))).toEqual([-20, 0, 50, 30]);
   });
 
+  it('exports the standard PoE 1 boss tier as native "Boss", keeps tier and resists on re-import', () => {
+    const imported = xmlToBuild(xmlFor('poe1', '<Input name="enemyIsBoss" string="Boss"/>'));
+    const exported = buildToPobXml(imported);
+    expect(exported).toContain('name="enemyIsBoss" string="Boss"');
+    expect(exported).not.toContain('string="Guardian"');
+    const again = xmlToBuild(exported);
+    expect(again.config.enemyIsBoss).toBe('Guardian');
+    expect(res(again)).toEqual([40, 40, 40, 25]);
+    // Legacy WebPoB exports still import.
+    expect(xmlToBuild(xmlFor('poe1', '<Input name="enemyIsBoss" string="Guardian"/>')).config.enemyIsBoss).toBe('Guardian');
+  });
+
   it('does not add resistance inputs to PoE 2 exports', () => {
     const p2 = xmlToBuild(xmlFor('poe2', '<Input name="enemyIsBoss" string="Pinnacle"/>'));
     expect(buildToPobXml(p2)).not.toContain('name="enemyFireResist"');

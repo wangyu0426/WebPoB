@@ -107,15 +107,13 @@
       "dataRevisionId": "webpob-data-poe1-3_30-pinned",
       "oracleRevisionId": "pob-poe1-5606cc64-pinned",
       "status": "qualified",
-      "summary": "Level 1-100 Witch recipe: Fireball or Freezing Pulse with optional Added Lightning Damage, Simple Robe, up to four recipe passives, one Sapphire Ring, and enemy level / boss tier, qualified by the fail-closed native game gate.",
+      "summary": "Witch recipe at the evidenced levels (1-10, 12-13, 15-18, 24, 29-30, 44-45, 83-84, 89-91, 99-100): Fireball or Freezing Pulse with optional Added Lightning Damage, Simple Robe, up to four recipe passives, one Sapphire Ring, and enemy level / boss tier, qualified by the fail-closed native game gate.",
       "inputBoundary": {
         "legalLevelRange": [1, 100],
-        "demonstratedLevelRanges": [
-          [1, 100]
-        ],
+        "demonstratedLevelRanges": [[1, 10], [12, 13], [15, 18], [24, 24], [29, 30], [44, 45], [83, 84], [89, 91], [99, 100]],
         "skillGemIds": ["Metadata/Items/Gems/SkillGemFireball", "Metadata/Items/Gems/SkillGemFreezingPulse"],
         "supportGemIds": ["Metadata/Items/Gems/SkillGemSupportAddedLightningDamage"],
-        "conditions": ["Witch on PoE 1 tree 3_30; player output; main socket group 1 with a single active skill, linked in a blue socket group in a Simple Robe.", "Active gem rank 1-4 and quality 0-20 (a blue gem in a blue armour slot is evaluated at the effective quality verified by the corpus); Added Lightning Damage rank 0-3.", "At most four connected recipe passives (nodes 57264, 57226, 21678, 59650) plus the class start; optional Sapphire Ring with +24% to Cold Resistance; no other equipment.", "Enemy level 1-84 with boss tier None or Pinnacle (Pinnacle only at enemy level 84); Freezing Pulse is evaluated at the native default projectile distance of 40.", "Gate: pnpm oracle:corpus -- --gate-game poe1 --verify-inputs (seed 505) must pass every declared metric for every PoE 1 case."]
+        "conditions": ["Witch on PoE 1 tree 3_30; player output; main socket group 1 with a single active skill, linked in a blue socket group in a Simple Robe.", "Active gem rank 1-4 and quality 0-20 (a blue gem in a blue armour slot is evaluated at the effective quality verified by the corpus); Added Lightning Damage rank 0-3.", "At most four connected recipe passives (nodes 57264, 57226, 21678, 59650) plus the class start; optional Sapphire Ring with +24% to Cold Resistance; no other equipment.", "Enemy level 1-84 with boss tier None or Pinnacle (Pinnacle only at enemy level 84); Freezing Pulse is evaluated at the native default projectile distance of 40.", "Gate: pnpm oracle:corpus -- --gate-game poe1 --verify-inputs (seed 505, ci profile) must pass every declared metric for every PoE 1 case; only levels with a fixture are demonstrated.", "Levels 11, 14, 19-23, 25-28, 31-43, 46-82, 85-88 and 92-98 have no checked-in fixture and are not admitted; the extended profile covers them locally but is not linked as evidence."]
       },
       "metrics": [
         {

@@ -287,7 +287,9 @@ export function buildToPobXml(build: Build): string {
   lines.push(`  <Config activeConfigSet="1">`);
   lines.push(`    <ConfigSet id="1">`);
   lines.push(`      <Input name="enemyLevel" number="${cfg.enemyLevel}" />`);
-  lines.push(`      <Input name="enemyIsBoss" string="${escapeXml(cfg.enemyIsBoss)}" />`);
+  // Native PoB names the standard boss tier "Boss"; it does not recognize "Guardian" (PoE 1).
+  const bossValue = build.game === 'poe1' && cfg.enemyIsBoss === 'Guardian' ? 'Boss' : cfg.enemyIsBoss;
+  lines.push(`      <Input name="enemyIsBoss" string="${escapeXml(bossValue)}" />`);
   if (build.game === 'poe1') {
     // Effective resistances (tier default or explicit override, including zero and negatives)
     // so a re-import reproduces the same calculation. PoE 2 export is unchanged.

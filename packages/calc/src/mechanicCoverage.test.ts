@@ -90,6 +90,15 @@ function contextFor(entry: MechanicCoverageEntry): CoverageAdmissionContext {
 }
 
 describe('versioned mechanic coverage contract', () => {
+  it('only demonstrates levels that have a checked-in PoE 1 slice fixture', () => {
+    const row = findMechanic('poe1.active-skill.fireball-freezing-pulse-added-lightning-progression');
+    const evidenced = new Set([...corpusProgressionLevels, 24, 91, 100]);
+    for (const [low, high] of row.inputBoundary.demonstratedLevelRanges) {
+      for (let level = low; level <= high; level++) expect(evidenced.has(level), 'level ' + level).toBe(true);
+    }
+    expect(row.inputBoundary.demonstratedLevelRanges.some(([low, high]) => low <= 50 && 50 <= high)).toBe(false);
+  });
+
   it('defines a versioned schema and validates the checked-in manifest', () => {
     expect(schema.$schema).toBe('https://json-schema.org/draft/2020-12/schema');
     expect(schema.$defs).toHaveProperty('mechanic');

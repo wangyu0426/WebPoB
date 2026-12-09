@@ -116,9 +116,9 @@ These are not qualified and each needs its own issue before broader runtime qual
 
 - PoE 2 still mismatches in AverageDamage and HitDPS in all 66 checks (gem rank, support, passives, enemy configuration).
 - PoE 1 mechanic families outside the recipe: other active skills, supports, classes, ascendancies, attacks, minions, triggers, flasks, charges, ailments and damage over time, CombinedDPS, FullDPS, EHP.
-- Boss tiers Boss/Guardian and Uber (Uber adds a -70% damage taken modifier), and `projectileDistance` other than 40.
+- Boss tiers Boss and Uber (Uber adds a -70% damage taken modifier; Boss imports and exports as native `Boss` but is not qualified), and `projectileDistance` other than 40.
 - Gem data for gems outside the three exact-level gems is still interpolated.
-- WebPoB exports `enemyIsBoss="Guardian"`, which native PoB does not recognize (native uses `Boss`).
+- Levels without a checked-in fixture (for example 11, 14, 19-23, 46-82) are not admitted; the extended profile passes locally but only the ci-profile levels are recorded as manifest evidence.
 - The PoE 1 minimum/maximum rounding is not applied to PoE 2 pending its own parity work.
 
 ## Reproduce
