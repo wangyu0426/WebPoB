@@ -236,7 +236,6 @@ function hasAnyFullDpsSkill(build: Build): boolean {
     if (
       build.game === 'poe2' &&
       group.weaponSets &&
-      group.weaponSets.length > 0 &&
       !group.weaponSets.includes(build.activeWeaponSet)
     ) {
       return false;

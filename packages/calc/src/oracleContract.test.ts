@@ -124,6 +124,20 @@ describe('Oracle Differential Contract — Fail-Closed & Adversarial Tests', () 
     );
     expect(evalPoe2InactiveWeaponSet.metrics.find((m) => m.metric === 'FullDPS')?.status).toBe('not_applicable');
 
+    // An explicitly empty weaponSets array excludes the group in the calculator too (matches computeOffence).
+    const poe2EmptyWeaponSetsBuild = {
+      ...poe2InactiveWeaponSetBuild,
+      skills: build.skills.map((g, idx) =>
+        idx === 0 ? { ...g, includeInFullDps: true, weaponSets: [] as Array<1 | 2> } : g,
+      ),
+    };
+    const evalPoe2EmptyWeaponSets = evaluateSnapshot(
+      { ...firstRealSnapshot, game: 'poe2', oracle: { ...firstRealSnapshot.oracle, FullDPS: 0 } },
+      poe2EmptyWeaponSetsBuild,
+      { ...out, game: 'poe2', offence: { ...out.offence, fullDps: undefined } },
+    );
+    expect(evalPoe2EmptyWeaponSets.metrics.find((m) => m.metric === 'FullDPS')?.status).toBe('not_applicable');
+
     const poe1WeaponSetBuild = {
       ...build,
       game: 'poe1' as const,
