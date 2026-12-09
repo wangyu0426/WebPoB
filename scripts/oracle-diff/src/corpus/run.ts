@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import type { GameId } from '@webpob/core';
 import { executePinnedBenchmark, LUA_RUNNER } from '../generate.js';
 import {
   loadOraclePins, ROOT_DIR, sha256Buffer, verifyPinnedCheckout, verifyPinnedDataFiles,
@@ -22,6 +23,7 @@ const { values } = parseArgs({
     id: { type: 'string', multiple: true },
     out: { type: 'string' },
     strict: { type: 'boolean' },
+    'gate-game': { type: 'string' },
     'verify-inputs': { type: 'boolean' },
     prove: { type: 'boolean' },
     shrink: { type: 'string' },
@@ -63,9 +65,17 @@ async function main() {
     throw new Error('Strict requires the full CI corpus and its default seed');
   }
 
+  const gateGame = values['gate-game'];
+  if (gateGame !== undefined && !GAMES.includes(gateGame as GameId)) throw new Error('--gate-game must be poe1 or poe2');
+  if (gateGame && (values.strict || seed !== DEFAULT_SEED || values.id || explicitModes.some(Boolean))) {
+    throw new Error('--gate-game requires the default seed, no --strict, and no case, replay, shrink, or proof selection');
+  }
+
   const fullCorpus = buildCorpus(seed, profile);
   if (values.id?.some((id) => !fullCorpus.some((sample) => sample.id === id))) throw new Error('Unknown --id');
-  let selected = values.id ? fullCorpus.filter(({ id }) => values.id!.includes(id)) : fullCorpus;
+  // A game gate requires every case of that game, and only those, to pass every declared metric.
+  const gateCorpus = gateGame ? fullCorpus.filter((sample) => sample.game === gateGame) : fullCorpus;
+  let selected = gateGame ? gateCorpus : values.id ? fullCorpus.filter(({ id }) => values.id!.includes(id)) : fullCorpus;
   if (shrink) {
     selected = fullCorpus.filter(({ id }) => id === shrink);
     if (!selected.length) throw new Error('Unknown --shrink case ID');
@@ -202,7 +212,7 @@ async function main() {
     }
   }
 
-  const gateErrors = values.strict ? strictErrors(fullCorpus, results) : [];
+  const gateErrors = values.strict || gateGame ? strictErrors(gateCorpus, results) : [];
   const coverage = {
     generated: results.filter(({ sample }) => sample.suite === 'generated').length,
     heldOut: results.filter(({ sample }) => sample.suite === 'held-out').length,
@@ -215,8 +225,9 @@ async function main() {
   const inputFailures = results.filter(({ status }) => status !== 'evaluated');
   const report = {
     schemaVersion: CORPUS_VERSION, seed, profile, revisions, certified: false,
-    mode: values.prove ? 'proof' : values.strict ? 'strict' : 'diagnostic',
-    strictPassed: values.strict ? gateErrors.length === 0 : null,
+    mode: values.prove ? 'proof' : values.strict ? 'strict' : gateGame ? 'game-gate' : 'diagnostic',
+    gateGame: gateGame ?? null,
+    strictPassed: values.strict || gateGame ? gateErrors.length === 0 : null,
     gateErrors, coverage, inputFailures: inputFailures.length, inventory: inventory(results),
     repros, reproErrors, proof, results,
   };

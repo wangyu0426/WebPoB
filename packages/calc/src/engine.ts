@@ -1371,6 +1371,12 @@ function expandPerSocketFilledMods(lines: readonly string[], filledSockets: numb
   };
 }
 
+/** Native default for the `projectileDistance` configuration placeholder (10 units = 1 metre). */
+const DEFAULT_PROJECTILE_DISTANCE = 40;
+const DISTANCE_RAMP_SKILLS: Record<string, { damageMorePct: number; rampLengthPerSpeed: number }> = {
+  poe1_freezingpulse: { damageMorePct: -50, rampLengthPerSpeed: 60 },
+};
+
 function resolveGemLevelEntry(def: GemDefinition, level: number) {
   if (!def.levelScaling || level === 20) return undefined;
   if (def.levelScaling[level]) return def.levelScaling[level];
@@ -1737,6 +1743,24 @@ function computeGroupOffence(
   );
   const weaponStats = mainWeaponStats;
 
+  // Distance-ramped projectile damage (native `DistanceRamp` tag). The ramp spans
+  // `rampLengthPerSpeed * ProjectileSpeedMod` units and is evaluated at the native default
+  // projectile travel distance, since WebPoB has no travel-distance setting.
+  const distanceRamp = DISTANCE_RAMP_SKILLS[activeDef.id];
+  if (distanceRamp && build.game === 'poe1') {
+    const speedMod = (1 + skillDb.sum('INC', 'ProjectileSpeed', flags, kwFlags) / 100) * skillDb.more('ProjectileSpeed', flags, kwFlags);
+    const rampEnd = distanceRamp.rampLengthPerSpeed * speedMod;
+    const progress = rampEnd > 0 ? Math.min(1, DEFAULT_PROJECTILE_DISTANCE / rampEnd) : 1;
+    skillDb.addMod({
+      name: 'Damage',
+      type: 'MORE',
+      value: distanceRamp.damageMorePct * progress,
+      flags: 0,
+      keywordFlags: 0,
+      source: `Skill:${activeDef.name.en} distance ramp`,
+    });
+  }
+
   // Step A: Base Min/Max per DamageType before conversion
   const baseMin: Record<DamageType, number> = { Physical: 0, Lightning: 0, Cold: 0, Fire: 0, Chaos: 0 };
   const baseMax: Record<DamageType, number> = { Physical: 0, Lightning: 0, Cold: 0, Fire: 0, Chaos: 0 };
@@ -2023,6 +2047,12 @@ function computeGroupOffence(
       const mult = (1 + inc / 100) * more;
       rawMin += pMin * mult;
       rawMax += pMax * mult;
+    }
+    if (build.game === 'poe1' && !isMinion) {
+      // Native calcDamage rounds each damage type's minimum and maximum to integers after
+      // all increased/more modifiers and before enemy mitigation and critical strikes.
+      rawMin = Math.round(rawMin);
+      rawMax = Math.round(rawMax);
     }
     const rawAvg = (rawMin + rawMax) / 2;
 

@@ -312,6 +312,7 @@ local QUALITY_KEY_MAP = {
   ["projectile_damage_+%"] = "{v}% increased Projectile Damage",
   ["melee_damage_+%"] = "{v}% increased Melee Damage",
   ["area_damage_+%"] = "{v}% increased Area Damage",
+  ["base_projectile_speed_+%"] = "{v}% increased Projectile Speed",
   ["attack_speed_+%"] = "{v}% increased Attack Speed",
   ["base_cast_speed_+%"] = "{v}% increased Cast Speed",
   ["critical_strike_chance_+%"] = "{v}% increased Critical Strike Chance",
@@ -321,6 +322,17 @@ local QUALITY_KEY_MAP = {
 }
 
 local SAMPLE_LEVELS = { 1, 5, 10, 15, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30 }
+
+-- Gems whose every level 1-20 is exported exactly. These belong to the qualified native-parity
+-- runtime slice (see docs/MECHANIC_COVERAGE.md); all other gems are interpolated between the
+-- sampled levels above and therefore remain unqualified.
+local EXACT_LEVEL_GEMS = {
+  ["fireball"] = true,
+  ["freezing pulse"] = true,
+  ["added lightning damage"] = true,
+}
+local EXACT_LEVELS = {}
+for L = 1, 30 do EXACT_LEVELS[L] = L end
 
 local function extractLevelSnapshot(ge, ss, level)
   local ok, stats = pcall(function()
@@ -486,7 +498,8 @@ for gemId, g in pairs(data.gems or {}) do
         -- Multi-level scaling snapshots
         local ls = {}
         local lsCount = 0
-        for _, L in ipairs(SAMPLE_LEVELS) do
+        local levelList = (not isPoe2 and EXACT_LEVEL_GEMS[g.name:lower()]) and EXACT_LEVELS or SAMPLE_LEVELS
+        for _, L in ipairs(levelList) do
           if ge.levels and ge.levels[L] and L ~= targetLv then
             local snap = extractLevelSnapshot(ge, ss, L)
             if snap and (snap.bd or snap.am or snap.st) then

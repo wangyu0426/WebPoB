@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "coverageVersion": "1.0.0",
+  "coverageVersion": "1.1.0",
   "revisions": {
     "dataManifestSha256": "96b3230d94dbc6f8a74b0b33fefdf0fe64a4831d482f41c436c5093f8bc2e5b2",
     "games": {
@@ -8,7 +8,7 @@
         "revisionId": "webpob-data-poe1-3_30-pinned",
         "treeVersion": "3_30",
         "treeFileSha256": "e51c176e67143fefdabc6192a3e038fba04980e5cd65c9d5488714cf72181f9a",
-        "gemsFileSha256": "29eb03f3ead714ea039e63e668653185fd0e503943c2d1dc90073d5e3b179ec5",
+        "gemsFileSha256": "df2607f0aad007591207405b10b2c256b08b38ae4d8a91c69692fc44519bc20d",
         "basesFileSha256": "827a4ee6b0681eaa17f735d6962cd1ad90776c100f5a95cdc4d59ec8ca06e85a",
         "clustersFileSha256": "37932015665e50908cb2c231c62ee3cbfa33ce38f9307f4421094acf66a1aca3"
       },
@@ -100,6 +100,110 @@
         "CombinedDPS and other extended metrics.",
         "General support acceptance and rejection rules."
       ]
+    },
+    {
+      "mechanicId": "poe1.active-skill.fireball-freezing-pulse-added-lightning-progression",
+      "game": "poe1",
+      "dataRevisionId": "webpob-data-poe1-3_30-pinned",
+      "oracleRevisionId": "pob-poe1-5606cc64-pinned",
+      "status": "qualified",
+      "summary": "Level 1-100 Witch recipe: Fireball or Freezing Pulse with optional Added Lightning Damage, Simple Robe, up to four recipe passives, one Sapphire Ring, and enemy level / boss tier, qualified by the fail-closed native game gate.",
+      "inputBoundary": {
+        "legalLevelRange": [1, 100],
+        "demonstratedLevelRanges": [
+          [1, 100]
+        ],
+        "skillGemIds": ["Metadata/Items/Gems/SkillGemFireball", "Metadata/Items/Gems/SkillGemFreezingPulse"],
+        "supportGemIds": ["Metadata/Items/Gems/SkillGemSupportAddedLightningDamage"],
+        "conditions": ["Witch on PoE 1 tree 3_30; player output; main socket group 1 with a single active skill, linked in a blue socket group in a Simple Robe.", "Active gem rank 1-4 and quality 0-20 (a blue gem in a blue armour slot is evaluated at the effective quality verified by the corpus); Added Lightning Damage rank 0-3.", "At most four connected recipe passives (nodes 57264, 57226, 21678, 59650) plus the class start; optional Sapphire Ring with +24% to Cold Resistance; no other equipment.", "Enemy level 1-84 with boss tier None or Pinnacle (Pinnacle only at enemy level 84); Freezing Pulse is evaluated at the native default projectile distance of 40.", "Gate: pnpm oracle:corpus -- --gate-game poe1 --verify-inputs (seed 505) must pass every declared metric for every PoE 1 case."]
+      },
+      "metrics": [
+        {
+          "metricId": "Str",
+          "oracleKey": "Str",
+          "applicability": "applicable",
+          "semantics": "static_state",
+          "status": "qualified",
+          "boundary": "Attribute total for the recipe."
+        },
+        {
+          "metricId": "Dex",
+          "oracleKey": "Dex",
+          "applicability": "applicable",
+          "semantics": "static_state",
+          "status": "qualified",
+          "boundary": "Attribute total for the recipe."
+        },
+        {
+          "metricId": "Int",
+          "oracleKey": "Int",
+          "applicability": "applicable",
+          "semantics": "static_state",
+          "status": "qualified",
+          "boundary": "Attribute total for the recipe."
+        },
+        {
+          "metricId": "Life",
+          "oracleKey": "Life",
+          "applicability": "applicable",
+          "semantics": "static_state",
+          "status": "qualified",
+          "boundary": "Level-scaled life for the recipe."
+        },
+        {
+          "metricId": "EnergyShield",
+          "oracleKey": "EnergyShield",
+          "applicability": "applicable",
+          "semantics": "static_state",
+          "status": "qualified",
+          "boundary": "Energy shield for the recipe."
+        },
+        {
+          "metricId": "Mana",
+          "oracleKey": "Mana",
+          "applicability": "applicable",
+          "semantics": "static_state",
+          "status": "qualified",
+          "boundary": "Level-scaled mana for the recipe."
+        },
+        {
+          "metricId": "ColdResist",
+          "oracleKey": "ColdResist",
+          "applicability": "applicable",
+          "semantics": "static_state",
+          "status": "qualified",
+          "boundary": "Cold resistance with the recorded ring and campaign penalties."
+        },
+        {
+          "metricId": "Speed",
+          "oracleKey": "Speed",
+          "applicability": "applicable",
+          "semantics": "static_state",
+          "status": "qualified",
+          "boundary": "Cast rate for the selected spell."
+        },
+        {
+          "metricId": "AverageDamage",
+          "oracleKey": "AverageDamage",
+          "applicability": "applicable",
+          "semantics": "expected_per_attack",
+          "status": "qualified",
+          "boundary": "Attempted-cast expectation after hit chance; not raw damage per landed hit."
+        },
+        {
+          "metricId": "HitDPS",
+          "oracleKey": "TotalDPS",
+          "applicability": "applicable",
+          "semantics": "damage_per_second",
+          "status": "qualified",
+          "boundary": "Direct hit DPS for the selected spell; no ailment or damage-over-time component."
+        }
+      ],
+      "evidenceFixtureIds": ["poe1-generated-0-control", "poe1-generated-0-only-gem-rank", "poe1-generated-0-only-gem-quality", "poe1-generated-0-only-linked-support", "poe1-generated-0-only-passive-allocation", "poe1-generated-0-only-equipment", "poe1-generated-0-only-enemy-config", "poe1-generated-0-only-character-level", "poe1-generated-0-pair-0", "poe1-generated-0-pair-1", "poe1-generated-0-pair-2", "poe1-generated-0-pair-3", "poe1-generated-0-pair-4", "poe1-generated-0-pair-5", "poe1-generated-0-pair-6", "poe1-generated-0-pair-7", "poe1-generated-0-triple-support-passive-boss", "poe1-generated-0-triple-rank-quality-gear", "poe1-progression-1", "poe1-progression-2", "poe1-progression-3", "poe1-progression-4", "poe1-progression-5", "poe1-progression-6", "poe1-progression-7", "poe1-progression-8", "poe1-progression-9", "poe1-progression-10", "poe1-progression-12", "poe1-progression-13", "poe1-progression-15", "poe1-progression-16", "poe1-progression-17", "poe1-progression-18", "poe1-progression-29", "poe1-progression-30", "poe1-progression-44", "poe1-progression-45", "poe1-progression-83", "poe1-progression-84", "poe1-progression-89", "poe1-progression-90", "poe1-progression-99", "poe1-progression-100", "held-out-poe1-freezing-pulse"],
+      "qualifyingEvidenceFixtureIds": ["poe1-generated-0-control", "poe1-generated-0-only-gem-rank", "poe1-generated-0-only-gem-quality", "poe1-generated-0-only-linked-support", "poe1-generated-0-only-passive-allocation", "poe1-generated-0-only-equipment", "poe1-generated-0-only-enemy-config", "poe1-generated-0-only-character-level", "poe1-generated-0-pair-0", "poe1-generated-0-pair-1", "poe1-generated-0-pair-2", "poe1-generated-0-pair-3", "poe1-generated-0-pair-4", "poe1-generated-0-pair-5", "poe1-generated-0-pair-6", "poe1-generated-0-pair-7", "poe1-generated-0-triple-support-passive-boss", "poe1-generated-0-triple-rank-quality-gear", "poe1-progression-1", "poe1-progression-2", "poe1-progression-3", "poe1-progression-4", "poe1-progression-5", "poe1-progression-6", "poe1-progression-7", "poe1-progression-8", "poe1-progression-9", "poe1-progression-10", "poe1-progression-12", "poe1-progression-13", "poe1-progression-15", "poe1-progression-16", "poe1-progression-17", "poe1-progression-18", "poe1-progression-29", "poe1-progression-30", "poe1-progression-44", "poe1-progression-45", "poe1-progression-83", "poe1-progression-84", "poe1-progression-89", "poe1-progression-90", "poe1-progression-99", "poe1-progression-100", "held-out-poe1-freezing-pulse"],
+      "evidenceLinks": ["https://github.com/wangyu0426/WebPoB/issues/6"],
+      "knownInteractions": ["Native PoB rounds each damage type's minimum and maximum after modifiers; WebPoB applies the same rounding for PoE 1 non-minion skills.", "Freezing Pulse damage ramps with projectile distance (native DistanceRamp); only the default distance is supported.", "Boss tier selects the default enemy resistances on PoE 1 import; explicit enemy resistance inputs override it."],
+      "exclusions": ["Any other active skill, support, class, ascendancy, attack, minion, trigger, flask, charge, or non-recipe passive or item modifier.", "Boss tiers Boss/Guardian and Uber, projectile distances other than 40, ailment and damage-over-time metrics, CombinedDPS, FullDPS, and EHP.", "Gem quality above 20, rank above 4 (Fireball and Freezing Pulse) or above 3 (Added Lightning Damage), and gems outside the recipe.", "PoE 2 behavior is unchanged and remains covered only by its own rows."]
     },
     {
       "mechanicId": "poe1.character-level-scaling-1-100",
