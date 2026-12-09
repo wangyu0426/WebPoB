@@ -288,6 +288,13 @@ export function buildToPobXml(build: Build): string {
   lines.push(`    <ConfigSet id="1">`);
   lines.push(`      <Input name="enemyLevel" number="${cfg.enemyLevel}" />`);
   lines.push(`      <Input name="enemyIsBoss" string="${escapeXml(cfg.enemyIsBoss)}" />`);
+  if (build.game === 'poe1') {
+    // Effective resistances (tier default or explicit override, including zero and negatives)
+    // so a re-import reproduces the same calculation. PoE 2 export is unchanged.
+    for (const field of ['enemyFireResist', 'enemyColdResist', 'enemyLightningResist', 'enemyChaosResist'] as const) {
+      lines.push(`      <Input name="${field}" number="${cfg[field]}" />`);
+    }
+  }
   lines.push(`      <Input name="usePowerCharges" boolean="${cfg.usePowerCharges}" />`);
   lines.push(`      <Input name="powerCharges" number="${cfg.powerCharges}" />`);
   lines.push(`      <Input name="useFrenzyCharges" boolean="${cfg.useFrenzyCharges}" />`);

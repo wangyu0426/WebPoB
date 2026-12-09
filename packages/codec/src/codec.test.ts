@@ -33,6 +33,29 @@ describe('PoE 1 enemy boss resistances on import', () => {
     expect(res(b)).toEqual([-20, 50, 50, 30]);
   });
 
+  it('preserves effective PoE 1 resistances and calculated damage across export and re-import', () => {
+    const cases = [
+      '<Input name="enemyIsBoss" string="None"/>',
+      '<Input name="enemyIsBoss" string="Boss"/>',
+      '<Input name="enemyIsBoss" string="Pinnacle"/>',
+      '<Input name="enemyIsBoss" string="Pinnacle"/><Input name="enemyFireResist" number="-20"/><Input name="enemyColdResist" number="0"/>',
+      '<Input name="enemyFireResist" number="0"/><Input name="enemyChaosResist" number="-15"/>',
+    ];
+    for (const inputs of cases) {
+      const first = xmlToBuild(xmlFor('poe1', inputs));
+      const second = xmlToBuild(buildToPobXml(first));
+      expect(res(second), inputs).toEqual(res(first));
+      expect(second.config.enemyIsBoss).toBe(first.config.enemyIsBoss);
+      expect(res(xmlToBuild(buildToPobXml(second)))).toEqual(res(first));
+    }
+    expect(res(xmlToBuild(buildToPobXml(xmlToBuild(xmlFor('poe1', cases[3]!)))))).toEqual([-20, 0, 50, 30]);
+  });
+
+  it('does not add resistance inputs to PoE 2 exports', () => {
+    const p2 = xmlToBuild(xmlFor('poe2', '<Input name="enemyIsBoss" string="Pinnacle"/>'));
+    expect(buildToPobXml(p2)).not.toContain('name="enemyFireResist"');
+  });
+
   it('keeps the previous defaults when no boss input is present and for PoE 2', () => {
     expect(res(xmlToBuild(xmlFor('poe1', '')))).toEqual([50, 50, 50, 30]);
     const p2 = xmlToBuild(xmlFor('poe2', '<Input name="enemyIsBoss" string="None"/>'));

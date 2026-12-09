@@ -12,7 +12,7 @@ import {
   type CompactGemsPayload,
   type CompactTreePayload,
 } from '@webpob/data';
-import { xmlToBuild } from '@webpob/codec';
+import { buildToPobXml, xmlToBuild } from '@webpob/codec';
 import { calculateBuild } from './index.js';
 
 /**
@@ -129,5 +129,19 @@ describe('PoE 1 qualified slice: native-measured regressions', () => {
     const normal = offence({ level: 91, skill: 'fireball', gemLevel: 1, boss: 'None' }).averageDamage;
     const pinnacle = offence({ level: 91, skill: 'fireball', gemLevel: 1, boss: 'Pinnacle' }).averageDamage;
     expect(pinnacle / normal).toBeCloseTo(0.5, 2);
+  });
+
+  it('keeps calculated damage unchanged across a share-code round trip with explicit resistances', () => {
+    const base = xml({ level: 91, skill: 'fireball', gemLevel: 1, supportLevel: 2, boss: 'Pinnacle' }).replace(
+      '</ConfigSet>',
+      '<Input name="enemyFireResist" number="-20"/></ConfigSet>',
+    );
+    const first = xmlToBuild(base);
+    const second = xmlToBuild(buildToPobXml(first));
+    expect(second.config.enemyFireResist).toBe(-20);
+    expect(calculateBuild(second).offence.hitDps).toBeCloseTo(calculateBuild(first).offence.hitDps, 6);
+    // -20% fire resistance must actually raise damage versus the Pinnacle default of 50%.
+    const defaulted = xmlToBuild(base.replace('<Input name="enemyFireResist" number="-20"/>', ''));
+    expect(calculateBuild(first).offence.hitDps).toBeGreaterThan(calculateBuild(defaulted).offence.hitDps);
   });
 });
