@@ -88,4 +88,5 @@ jobs:
             /tmp/oracle-smoke-native.json
             /tmp/oracle-corpus-proof/
             /tmp/oracle-corpus/
+            /tmp/oracle-corpus-poe1-gate/
           if-no-files-found: warn
