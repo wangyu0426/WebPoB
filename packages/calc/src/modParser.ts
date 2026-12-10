@@ -516,6 +516,14 @@ const PARSER_RULES: ParserRule[] = [
       return [mkMod('Speed', type, val, src, ModFlag.Spell, kw)];
     },
   },
+  {
+    pattern: /^(\d+)% (increased|more|less) Projectile Speed$/i,
+    build: (m, src) => {
+      const val = m[2]!.toLowerCase() === 'less' ? -Number(m[1]) : Number(m[1]);
+      const type: ModType = m[2]!.toLowerCase() === 'increased' ? 'INC' : 'MORE';
+      return [mkMod('ProjectileSpeed', type, val, src)];
+    },
+  },
   // Critical Strikes (PoE 1 & PoE 2 terminology)
   {
     pattern: /^(\d+)% (more|less) Critical Strike Chance$/i,

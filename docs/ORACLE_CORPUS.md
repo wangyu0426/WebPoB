@@ -79,6 +79,48 @@ Character-level and equipment checks passed in this baseline. The minimized
 PoE 1 gem-rank reproduction retained Fireball rank 2 at character level 3.
 Native average damage was 13.325 and WebPoB reported 7.94.
 
+## PoE 1 slice repair (first runtime slice)
+
+The seed 505 baseline above selected the PoE 1 Witch recipe (Fireball and Freezing Pulse, Added
+Lightning Damage, Simple Robe, recipe passives, enemy level and boss tier). Each mismatch was
+reduced to a native measurement and fixed in generic code, with an independent regression in
+[poe1SliceParity.test.ts](../packages/calc/src/poe1SliceParity.test.ts) holding values measured
+once with the pinned native calculator.
+
+| Root cause | Evidence | Fix |
+| --- | --- | --- |
+| Imported XML ignored the boss tier's resistances and always used 50% elemental / 30% chaos. Native `enemyIsBoss` selects None 0, Boss 40/25, Pinnacle 50/30, and explicit `enemyXResist` inputs override. | Fireball rank 1, no boss: native 11.7875, WebPoB 5.89 (exactly half). | `xmlToBuild` derives PoE 1 resistances from the tier (accepting native `Boss`) and honors explicit inputs. Absent inputs and PoE 2 are unchanged. |
+| Gem data kept only sampled levels (1, 5, 10, 15, 18, 19, 21+) and interpolated the rest. | Fireball rank 4 native 24.09, WebPoB 13.58x2=27.16; Added Lightning rank 2-3 were also off. | The exporter writes every level 1-30 for Fireball, Freezing Pulse and Added Lightning Damage only. Other gems stay interpolated and unqualified. |
+| Freezing Pulse had no distance ramp and its quality projectile speed was not exported. | Native bare rank 3 12.97 vs WebPoB 17.5x1.0375. Sweeping `projectileDistance` gave a linear -50% ramp over 60 x ProjectileSpeedMod (1.2 from quality 10). | Engine applies the native ramp at the default distance 40; `base_projectile_speed_+%` quality and a Projectile Speed parser rule were added. |
+| Native rounds each damage type's minimum and maximum after modifiers. | Freezing Pulse values were multiples of 0.5 per hit. | PoE 1 non-minion skills round the same way. |
+
+| Suite | Cases | Before: mismatched checks | After: mismatched checks |
+| --- | ---: | ---: | ---: |
+| PoE 1 generated | 18 | 32 | 0 |
+| PoE 1 progression | 26 | 52 | 0 |
+| PoE 1 held-out | 1 | 2 | 0 |
+| PoE 2 (all suites, unchanged) | 42 | 66 | 66 |
+
+`pnpm oracle:corpus -- --gate-game poe1 --verify-inputs` is a fail-closed gate for that game. It
+requires every PoE 1 corpus case, and only those, to be evaluated with no input failure and every
+declared metric passing; a missing, duplicated, out-of-corpus, or mismatching result fails it. The
+corpus includes zero-state controls (no support, no passives, no quality, no boss, no ring) and
+single-variable perturbations, and the progression cases cross every gem rank, support, passive,
+equipment and boss transition. The manifest row
+`poe1.active-skill.fireball-freezing-pulse-added-lightning-progression` is qualified only for
+that envelope.
+
+### Residual gaps and follow-ups
+
+These are not qualified and each needs its own issue before broader runtime qualification:
+
+- PoE 2 still mismatches in AverageDamage and HitDPS in all 66 checks (gem rank, support, passives, enemy configuration).
+- PoE 1 mechanic families outside the recipe: other active skills, supports, classes, ascendancies, attacks, minions, triggers, flasks, charges, ailments and damage over time, CombinedDPS, FullDPS, EHP.
+- Boss tiers Boss and Uber (Uber adds a -70% damage taken modifier; Boss imports and exports as native `Boss` but is not qualified), and `projectileDistance` other than 40.
+- Gem data for gems outside the three exact-level gems is still interpolated.
+- Levels without a checked-in fixture (for example 11, 14, 19-23, 46-82) are not admitted; the extended profile passes locally but only the ci-profile levels are recorded as manifest evidence.
+- The PoE 1 minimum/maximum rounding is not applied to PoE 2 pending its own parity work.
+
 ## Reproduce
 
 Run from the repository root after installing the workspace dependencies.
@@ -129,5 +171,4 @@ metric, and passing results. The documented baseline fails strict execution.
 The GitHub-hosted PR workflow checks native setup, repeatability, fault rejection,
 and input integrity, then uploads diagnostic evidence and a real reproduction.
 It allows known numeric mismatches to be inventoried. The workflow can run the
-extended profile through manual dispatch. Neither execution mode changes the
-existing mechanic qualification manifest or certifies a build.
+extended profile through manual dispatch. Neither execution mode certifies a build. The game gate above is separate from strict execution: strict still covers both games and still fails on the unrepaired PoE 2 mismatches.

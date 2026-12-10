@@ -12,6 +12,69 @@ import {
   xmlToBuild,
 } from './index.js';
 
+describe('PoE 1 enemy boss resistances on import', () => {
+  const xmlFor = (game: 'poe1' | 'poe2', inputs: string) =>
+    `<PathOfBuilding><Build level="90" targetVersion="${game === 'poe1' ? '3_0' : '0_1'}" className="${
+      game === 'poe1' ? 'Witch' : 'Sorceress'
+    }" ascendClassName="None" mainSocketGroup="1"/><Config><Input name="enemyLevel" number="84"/>${inputs}</Config></PathOfBuilding>`;
+  const res = (b: ReturnType<typeof xmlToBuild>) => [
+    b.config.enemyFireResist, b.config.enemyColdResist, b.config.enemyLightningResist, b.config.enemyChaosResist,
+  ];
+
+  it('derives resistances from the native boss tier', () => {
+    expect(res(xmlToBuild(xmlFor('poe1', '<Input name="enemyIsBoss" string="None"/>')))).toEqual([0, 0, 0, 0]);
+    expect(res(xmlToBuild(xmlFor('poe1', '<Input name="enemyIsBoss" string="Boss"/>')))).toEqual([40, 40, 40, 25]);
+    expect(res(xmlToBuild(xmlFor('poe1', '<Input name="enemyIsBoss" string="Guardian"/>')))).toEqual([40, 40, 40, 25]);
+    expect(res(xmlToBuild(xmlFor('poe1', '<Input name="enemyIsBoss" string="Pinnacle"/>')))).toEqual([50, 50, 50, 30]);
+  });
+
+  it('lets explicit resist inputs override the tier, independent of input order', () => {
+    const b = xmlToBuild(xmlFor('poe1', '<Input name="enemyFireResist" number="-20"/><Input name="enemyIsBoss" string="Pinnacle"/>'));
+    expect(res(b)).toEqual([-20, 50, 50, 30]);
+  });
+
+  it('preserves effective PoE 1 resistances and calculated damage across export and re-import', () => {
+    const cases = [
+      '<Input name="enemyIsBoss" string="None"/>',
+      '<Input name="enemyIsBoss" string="Boss"/>',
+      '<Input name="enemyIsBoss" string="Pinnacle"/>',
+      '<Input name="enemyIsBoss" string="Pinnacle"/><Input name="enemyFireResist" number="-20"/><Input name="enemyColdResist" number="0"/>',
+      '<Input name="enemyFireResist" number="0"/><Input name="enemyChaosResist" number="-15"/>',
+    ];
+    for (const inputs of cases) {
+      const first = xmlToBuild(xmlFor('poe1', inputs));
+      const second = xmlToBuild(buildToPobXml(first));
+      expect(res(second), inputs).toEqual(res(first));
+      expect(second.config.enemyIsBoss).toBe(first.config.enemyIsBoss);
+      expect(res(xmlToBuild(buildToPobXml(second)))).toEqual(res(first));
+    }
+    expect(res(xmlToBuild(buildToPobXml(xmlToBuild(xmlFor('poe1', cases[3]!)))))).toEqual([-20, 0, 50, 30]);
+  });
+
+  it('exports the standard PoE 1 boss tier as native "Boss", keeps tier and resists on re-import', () => {
+    const imported = xmlToBuild(xmlFor('poe1', '<Input name="enemyIsBoss" string="Boss"/>'));
+    const exported = buildToPobXml(imported);
+    expect(exported).toContain('name="enemyIsBoss" string="Boss"');
+    expect(exported).not.toContain('string="Guardian"');
+    const again = xmlToBuild(exported);
+    expect(again.config.enemyIsBoss).toBe('Guardian');
+    expect(res(again)).toEqual([40, 40, 40, 25]);
+    // Legacy WebPoB exports still import.
+    expect(xmlToBuild(xmlFor('poe1', '<Input name="enemyIsBoss" string="Guardian"/>')).config.enemyIsBoss).toBe('Guardian');
+  });
+
+  it('does not add resistance inputs to PoE 2 exports', () => {
+    const p2 = xmlToBuild(xmlFor('poe2', '<Input name="enemyIsBoss" string="Pinnacle"/>'));
+    expect(buildToPobXml(p2)).not.toContain('name="enemyFireResist"');
+  });
+
+  it('keeps the previous defaults when no boss input is present and for PoE 2', () => {
+    expect(res(xmlToBuild(xmlFor('poe1', '')))).toEqual([50, 50, 50, 30]);
+    const p2 = xmlToBuild(xmlFor('poe2', '<Input name="enemyIsBoss" string="None"/>'));
+    expect(p2.config.enemyFireResist).toBe(50);
+  });
+});
+
 describe('@webpob/codec', () => {
   it('round-trips a PoE 1 Build through official Base64URL+zlib PoB share code', () => {
     const original = createSamplePoe1Build();

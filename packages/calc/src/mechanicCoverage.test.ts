@@ -37,7 +37,23 @@ const benchmarkSource = fs.readFileSync(
 const benchmarkIds = new Set(
   [...benchmarkSource.matchAll(/id:\s*'([^']+)'/g)].map((match) => match[1]!),
 );
-const fixtureIdInventory = [...benchmarkIds];
+// Native differential corpus cases (seed 505, ci profile) are fixtures too; their IDs are deterministic.
+const corpusGeneratedIds = [
+  'control',
+  ...['gem-rank', 'gem-quality', 'linked-support', 'passive-allocation', 'equipment', 'enemy-config', 'character-level'].map(
+    (axis) => 'only-' + axis,
+  ),
+  ...Array.from({ length: 8 }, (_, index) => 'pair-' + index),
+  'triple-support-passive-boss',
+  'triple-rank-quality-gear',
+];
+const corpusProgressionLevels = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 15, 16, 17, 18, 29, 30, 44, 45, 83, 84, 89, 90, 99, 100];
+const corpusPoe1Ids = [
+  ...corpusGeneratedIds.map((id) => 'poe1-generated-0-' + id),
+  ...corpusProgressionLevels.map((level) => 'poe1-progression-' + level),
+  'held-out-poe1-freezing-pulse',
+];
+const fixtureIdInventory = [...benchmarkIds, ...corpusPoe1Ids];
 
 function schemaAcceptsLevelTuple(tupleSchema: JsonSchemaNode | undefined, tuple: unknown): boolean {
   if (!tupleSchema || !Array.isArray(tuple) || !Array.isArray(tupleSchema.prefixItems)) return false;
@@ -74,6 +90,15 @@ function contextFor(entry: MechanicCoverageEntry): CoverageAdmissionContext {
 }
 
 describe('versioned mechanic coverage contract', () => {
+  it('only demonstrates levels that have a checked-in PoE 1 slice fixture', () => {
+    const row = findMechanic('poe1.active-skill.fireball-freezing-pulse-added-lightning-progression');
+    const evidenced = new Set([...corpusProgressionLevels, 24, 91, 100]);
+    for (const [low, high] of row.inputBoundary.demonstratedLevelRanges) {
+      for (let level = low; level <= high; level++) expect(evidenced.has(level), 'level ' + level).toBe(true);
+    }
+    expect(row.inputBoundary.demonstratedLevelRanges.some(([low, high]) => low <= 50 && 50 <= high)).toBe(false);
+  });
+
   it('defines a versioned schema and validates the checked-in manifest', () => {
     expect(schema.$schema).toBe('https://json-schema.org/draft/2020-12/schema');
     expect(schema.$defs).toHaveProperty('mechanic');
@@ -155,7 +180,7 @@ describe('versioned mechanic coverage contract', () => {
     const allEvidenceIds = manifest.mechanics.flatMap((entry) => entry.evidenceFixtureIds);
     expect(allEvidenceIds.length).toBeGreaterThan(0);
     for (const fixtureId of allEvidenceIds) {
-      expect(benchmarkIds.has(fixtureId), fixtureId).toBe(true);
+      expect(fixtureIdInventory.includes(fixtureId), fixtureId).toBe(true);
     }
     expect(manifest.mechanics.map((entry) => entry.mechanicId).length).toBe(
       new Set(manifest.mechanics.map((entry) => entry.mechanicId)).size,

@@ -75,7 +75,10 @@ jobs:
         env:
           CORPUS_PROFILE: ${{ inputs.extended && 'extended' || 'ci' }}
         run: pnpm oracle:corpus -- --profile "$CORPUS_PROFILE" --verify-inputs --auto-repro --out /tmp/oracle-corpus
-
+      
+      - name: Gate the qualified PoE 1 slice against native results
+        run: pnpm oracle:corpus -- --gate-game poe1 --verify-inputs --out /tmp/oracle-corpus-poe1-gate
+      
       - name: Upload native smoke evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -85,4 +88,5 @@ jobs:
             /tmp/oracle-smoke-native.json
             /tmp/oracle-corpus-proof/
             /tmp/oracle-corpus/
+            /tmp/oracle-corpus-poe1-gate/
           if-no-files-found: warn

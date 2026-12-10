@@ -287,7 +287,16 @@ export function buildToPobXml(build: Build): string {
   lines.push(`  <Config activeConfigSet="1">`);
   lines.push(`    <ConfigSet id="1">`);
   lines.push(`      <Input name="enemyLevel" number="${cfg.enemyLevel}" />`);
-  lines.push(`      <Input name="enemyIsBoss" string="${escapeXml(cfg.enemyIsBoss)}" />`);
+  // Native PoB names the standard boss tier "Boss"; it does not recognize "Guardian" (PoE 1).
+  const bossValue = build.game === 'poe1' && cfg.enemyIsBoss === 'Guardian' ? 'Boss' : cfg.enemyIsBoss;
+  lines.push(`      <Input name="enemyIsBoss" string="${escapeXml(bossValue)}" />`);
+  if (build.game === 'poe1') {
+    // Effective resistances (tier default or explicit override, including zero and negatives)
+    // so a re-import reproduces the same calculation. PoE 2 export is unchanged.
+    for (const field of ['enemyFireResist', 'enemyColdResist', 'enemyLightningResist', 'enemyChaosResist'] as const) {
+      lines.push(`      <Input name="${field}" number="${cfg[field]}" />`);
+    }
+  }
   lines.push(`      <Input name="usePowerCharges" boolean="${cfg.usePowerCharges}" />`);
   lines.push(`      <Input name="powerCharges" number="${cfg.powerCharges}" />`);
   lines.push(`      <Input name="useFrenzyCharges" boolean="${cfg.useFrenzyCharges}" />`);
@@ -391,6 +400,22 @@ function matchGemId(game: GameId, rawGemId?: string, rawNameSpec?: string, rawSk
   }
   return null;
 }
+
+const ENEMY_RESIST_INPUTS: Record<
+  string,
+  'enemyFireResist' | 'enemyColdResist' | 'enemyLightningResist' | 'enemyChaosResist'
+> = {
+  enemyFireResist: 'enemyFireResist',
+  enemyColdResist: 'enemyColdResist',
+  enemyLightningResist: 'enemyLightningResist',
+  enemyChaosResist: 'enemyChaosResist',
+};
+
+const POE1_BOSS_RESISTS = {
+  None: { ele: 0, chaos: 0 },
+  Guardian: { ele: 40, chaos: 25 },
+  Pinnacle: { ele: 50, chaos: 30 },
+} as const;
 
 /**
  * Parses official Path of Building XML (PoE 1 or PoE 2) into a WebPoB `Build` object.
@@ -691,6 +716,8 @@ export function xmlToBuild(xml: string): Build {
   };
   let banditFromConfig: Build['bandit'] | undefined;
   const questCustomModLines: string[] = [];
+  let explicitBoss = false;
+  const explicitResists = new Set<string>();
   const inputRegex = /<(?:Input|Placeholder)\b([^>]*)\/?>/gi;
   let inputMatch: RegExpExecArray | null;
   while ((inputMatch = inputRegex.exec(xml)) !== null) {
@@ -721,9 +748,19 @@ export function xmlToBuild(xml: string): Build {
     }
     if (key === 'enemyLevel' && attrs.number) config.enemyLevel = Number(attrs.number);
     if (key === 'enemyIsBoss' && attrs.string) {
+      // Native PoB names the standard boss tier "Boss"; WebPoB's own exports use "Guardian".
       if (attrs.string === 'None' || attrs.string === 'Guardian' || attrs.string === 'Pinnacle') {
         config.enemyIsBoss = attrs.string;
+        explicitBoss = true;
+      } else if (attrs.string === 'Boss') {
+        config.enemyIsBoss = 'Guardian';
+        explicitBoss = true;
       }
+    }
+    const resistInput = key ? ENEMY_RESIST_INPUTS[key] : undefined;
+    if (resistInput && attrs.number && Number.isFinite(Number(attrs.number))) {
+      config[resistInput] = Number(attrs.number);
+      explicitResists.add(resistInput);
     }
     if (key === 'usePowerCharges' && attrs.boolean) config.usePowerCharges = attrs.boolean === 'true';
     if (key === 'powerCharges' && attrs.number) config.powerCharges = Number(attrs.number);
@@ -784,6 +821,15 @@ export function xmlToBuild(xml: string): Build {
       }
     }
     if (key === 'customMods' && attrs.string) config.customMods = attrs.string;
+  }
+  // PoE 1: the boss tier chooses the enemy's default resistances (native ConfigOptions.lua
+  // enemyIsBoss), unless the XML overrides them explicitly. PoE 2 keeps its ruleset defaults.
+  if (game === 'poe1' && explicitBoss) {
+    const preset = POE1_BOSS_RESISTS[config.enemyIsBoss];
+    for (const field of ['enemyFireResist', 'enemyColdResist', 'enemyLightningResist'] as const) {
+      if (!explicitResists.has(field)) config[field] = preset.ele;
+    }
+    if (!explicitResists.has('enemyChaosResist')) config.enemyChaosResist = preset.chaos;
   }
   if (questCustomModLines.length > 0) {
     config.customMods = [config.customMods.trim(), ...questCustomModLines]
